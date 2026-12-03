@@ -26,12 +26,12 @@ export interface ParsedFile {
 const NAME = '\\$?[A-Za-z_][A-Za-z0-9_]*';
 const VAR = '\\$[A-Za-z_][A-Za-z0-9_]*';
 
-const BLOCK_START_REG = new RegExp(`^(\\s*!(?:unquoted\\s+)?(procedure|function)\\s+)(${NAME})\\s*\\(([^)]*)\\)(.*)$`, 'i');
+const BLOCK_START_REG = new RegExp(`^(\\s*!(?:unquoted\\s+)?(procedure|function)\\s+)(${NAME})\\s*\\(`, 'i');
 const BLOCK_END_REG = /^\s*!end\s*(?:procedure|function)\b/i;
 const GLOBAL_REG = new RegExp(`^(\\s*!global\\s+)(${VAR})`, 'i');
 const LOCAL_REG = new RegExp(`^(\\s*!local\\s+)(${VAR})`, 'i');
 const ASSIGN_REG = new RegExp(`^(\\s*!)(${VAR})\\s*\\??=`);
-const PARAM_REG = new RegExp(`(^|,)(\\s*)(${VAR})`, 'g');
+const PARAM_REG = new RegExp(`^\\s*(${VAR})`);
 const INCLUDE_REG = /^\s*!(include_many|include_once|includesub|include)\s+(.+?)\s*$/i;
 const DIAGRAM_START_REG = /^\s*@start\w+/i;
 const DIAGRAM_END_REG = /^\s*@end\w+/i;
@@ -106,17 +106,17 @@ export function parse(text: string): ParsedFile {
                 character: m[1].length,
                 children: [],
             };
-            const paramsOffset = text.indexOf('(', m[1].length + m[3].length) + 1;
-            let pm: RegExpExecArray | null;
-            PARAM_REG.lastIndex = 0;
-            while ((pm = PARAM_REG.exec(m[4]))) {
+            const { params, close } = splitParams(text, m[0].length - 1);
+            for (const param of params) {
+                const pm = PARAM_REG.exec(param.text);
+                if (!pm) continue;
                 def.children!.push({
-                    name: pm[3], kind: 'parameter', line: i,
-                    character: paramsOffset + pm.index + pm[1].length + pm[2].length,
+                    name: pm[1], kind: 'parameter', line: i,
+                    character: param.start + pm[0].length - pm[1].length,
                 });
             }
             result.definitions.push(def);
-            if (RETURN_REG.test(m[5])) {
+            if (RETURN_REG.test(text.slice(close + 1))) {
                 def.endLine = i;
             } else {
                 block = def;
@@ -139,13 +139,33 @@ export function parse(text: string): ParsedFile {
     return result;
 }
 
+// Splits the parameter list whose `(` is at index `open`, honouring nested parentheses
+// and quoted strings. `close` is the index of the matching `)` (or the end of the line).
+function splitParams(text: string, open: number): { params: { text: string; start: number }[]; close: number } {
+    const params: { text: string; start: number }[] = [];
+    let depth = 0;
+    let quote = '';
+    let start = open + 1;
+    let i = open + 1;
+    for (; i < text.length; i++) {
+        const c = text[i];
+        if (quote) { if (c === quote) quote = ''; continue; }
+        if (c === '"' || c === "'") quote = c;
+        else if (c === '(') depth++;
+        else if (c === ')') { if (depth === 0) break; depth--; }
+        else if (c === ',' && depth === 0) { params.push({ text: text.slice(start, i), start }); start = i + 1; }
+    }
+    params.push({ text: text.slice(start, i), start });
+    return { params, close: i };
+}
+
 export function wordAt(lineText: string, character: number): { name: string; start: number; end: number } | undefined {
     WORD_REG.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = WORD_REG.exec(lineText))) {
         const start = m.index;
         const end = start + m[0].length;
-        if (start <= character && character < end) return { name: m[0], start, end };
+        if (start <= character && character <= end) return { name: m[0], start, end };
         if (start > character) break;
     }
     return undefined;

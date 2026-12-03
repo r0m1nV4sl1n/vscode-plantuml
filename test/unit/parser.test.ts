@@ -54,4 +54,14 @@ suite('parser', () => {
         assert.deepStrictEqual(wordAt('plain(1)', 0), { name: 'plain', start: 0, end: 5 });
         assert.strictEqual(wordAt('a + b', 2), undefined);
     });
+
+    test('wordAt accepts a caret right after the name', () => {
+        assert.deepStrictEqual(wordAt('$titre()', 6), { name: '$titre', start: 0, end: 6 });
+    });
+
+    test('parameters with nested parentheses and commas in strings', () => {
+        const p = parse('!procedure $p($a = %strlen("x"), $b, $c = "x,$y")\n!endprocedure');
+        assert.deepStrictEqual(p.definitions[0].children!.map(d => [d.name, d.character]),
+            [['$a', 14], ['$b', 33], ['$c', 37]]);
+    });
 });

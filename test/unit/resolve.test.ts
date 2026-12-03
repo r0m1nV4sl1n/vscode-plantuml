@@ -48,4 +48,10 @@ suite('resolve', () => {
     test('unknown name returns empty', () => {
         assert.deepStrictEqual(find('$nope', '/root/onlya.puml', 2), []);
     });
+
+    test('Ctrl+click on a redefinition own name stays on it', () => {
+        const text = '!include a.puml\n!procedure $toto()\n!endprocedure';
+        assert.deepStrictEqual(find('$toto', '/root/x.puml', 1, text),
+            [['/root/x.puml', '$toto', 'procedure', 1]]);
+    });
 });

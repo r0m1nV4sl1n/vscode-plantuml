@@ -11,7 +11,11 @@ export function findDefinitions(name: string, file: string, line: number, parsed
     const local = enclosing?.children?.find(c => c.name === name);
     if (local) return [{ file, def: local }];
 
-    // 2. The last visible definition before the cursor is the one PlantUML uses;
+    // 2. Ctrl+click on the name of a declaration in this file stays on it.
+    const own = parsed.definitions.find(d => d.line === line && d.name === name);
+    if (own) return [{ file, def: own }];
+
+    // 3. The last visible definition before the cursor is the one PlantUML uses;
     //    if none precedes the cursor, offer them all.
     const matches = expansion.ordered
         .map((located, index) => ({ located, index }))
