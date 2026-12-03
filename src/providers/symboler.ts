@@ -1,6 +1,17 @@
 import * as vscode from 'vscode';
 import { diagramsOf } from '../plantuml/diagram/tools'
 import { languageid } from '../plantuml/common';
+import { parse } from '../plantuml/navigation/parser';
+import { outline, OutlineNode } from '../plantuml/navigation/outline';
+
+const SYMBOL_KINDS: { [kind: string]: vscode.SymbolKind } = {
+    diagram: vscode.SymbolKind.Object,
+    procedure: vscode.SymbolKind.Method,
+    function: vscode.SymbolKind.Function,
+    global: vscode.SymbolKind.Variable,
+    local: vscode.SymbolKind.Variable,
+    parameter: vscode.SymbolKind.TypeParameter,
+};
 
 export class Symbol extends vscode.Disposable implements vscode.DocumentSymbolProvider {
     private _disposables: vscode.Disposable[] = [];
@@ -71,7 +82,8 @@ export class Symbol extends vscode.Disposable implements vscode.DocumentSymbolPr
     dispose() {
         this._disposables && this._disposables.length && this._disposables.map(d => d.dispose());
     }
-    provideDocumentSymbols(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.SymbolInformation[] {
+    provideDocumentSymbols(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.SymbolInformation[] | vscode.DocumentSymbol[] {
+        if (document.languageId === languageid) return this.plantumlSymbols(document);
         let results: vscode.SymbolInformation[] = [];
 
         let diagrams = diagramsOf(document);
@@ -87,5 +99,22 @@ export class Symbol extends vscode.Disposable implements vscode.DocumentSymbolPr
             );
         }
         return results;
+    }
+
+    private plantumlSymbols(document: vscode.TextDocument): vscode.DocumentSymbol[] {
+        const names = diagramsOf(document).map(d => d.name);
+        const toSymbol = (node: OutlineNode): vscode.DocumentSymbol => {
+            const name = node.kind === 'diagram'
+                ? (names[node.diagramIndex!] || `diagram ${node.diagramIndex! + 1}`)
+                : node.name;
+            const range = new vscode.Range(node.line, 0, node.endLine, document.lineAt(node.endLine).text.length);
+            const selection = node.kind === 'diagram'
+                ? new vscode.Range(node.line, 0, node.line, document.lineAt(node.line).text.length)
+                : new vscode.Range(node.line, node.character, node.line, node.character + node.name.length);
+            const symbol = new vscode.DocumentSymbol(name, '', SYMBOL_KINDS[node.kind], range, selection);
+            symbol.children = node.children.map(toSymbol);
+            return symbol;
+        };
+        return outline(parse(document.getText())).map(toSymbol);
     }
 }
