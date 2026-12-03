@@ -115,9 +115,8 @@ fichier cible sont visibles.
    puis `b`, un appel situé après les deux includes mène à `b.puml`.
    S'il n'y en a aucune avant le curseur (ex. appel depuis le corps d'une procédure, résolu
    seulement à l'exécution), renvoyer toutes les définitions trouvées : VS Code affiche la
-   liste. À vérifier avec le jar PlantUML pendant l'implémentation : comportement exact en cas
-   de redéfinition (écrasement ou erreur) ; si PlantUML refuse les doublons, garder la même
-   règle, qui reste correcte.
+   liste. Vérifié avec PlantUML 1.2026.7 (2026-12-03) : une redéfinition écrase
+   silencieusement la précédente (« dernière définie gagne »), ce qui confirme cette règle.
    Pour une variable, seule **la première** déclaration/affectation d'un nom dans un fichier
    compte comme définition (plus tout `!global $x` explicite) ; les réaffectations suivantes du
    même fichier (compteurs, `!$i = $i + 1`) sont ignorées, dans la navigation comme dans
