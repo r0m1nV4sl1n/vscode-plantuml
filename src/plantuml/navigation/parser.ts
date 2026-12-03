@@ -1,0 +1,152 @@
+// Line-based parser for PlantUML preprocessor definitions (procedures, functions,
+// variables) and includes. Pure module: must not import 'vscode' or 'fs'.
+
+export type DefinitionKind = 'procedure' | 'function' | 'global' | 'local' | 'parameter';
+
+export interface Definition {
+    name: string;            // includes the leading `$` when written
+    kind: DefinitionKind;
+    line: number;            // 0-based line of the declaration
+    character: number;       // 0-based column of the first character of the name
+    endLine?: number;        // procedure/function: line of the !end… (= line for a one-liner)
+    children?: Definition[]; // procedure/function: parameters then locals, in source order
+}
+
+export type IncludeKind = 'include' | 'include_once' | 'include_many' | 'includesub';
+export interface IncludeRef { kind: IncludeKind; target: string; sub?: string; line: number; }
+export interface Block { startLine: number; endLine: number; }
+
+export interface ParsedFile {
+    definitions: Definition[];
+    includes: IncludeRef[];
+    diagrams: Block[];
+    subs: { [name: string]: Block };
+}
+
+const NAME = '\\$?[A-Za-z_][A-Za-z0-9_]*';
+const VAR = '\\$[A-Za-z_][A-Za-z0-9_]*';
+
+const BLOCK_START_REG = new RegExp(`^(\\s*!(?:unquoted\\s+)?(procedure|function)\\s+)(${NAME})\\s*\\(([^)]*)\\)(.*)$`, 'i');
+const BLOCK_END_REG = /^\s*!end\s*(?:procedure|function)\b/i;
+const GLOBAL_REG = new RegExp(`^(\\s*!global\\s+)(${VAR})`, 'i');
+const LOCAL_REG = new RegExp(`^(\\s*!local\\s+)(${VAR})`, 'i');
+const ASSIGN_REG = new RegExp(`^(\\s*!)(${VAR})\\s*\\??=`);
+const PARAM_REG = new RegExp(`(^|,)(\\s*)(${VAR})`, 'g');
+const INCLUDE_REG = /^\s*!(include_many|include_once|includesub|include)\s+(.+?)\s*$/i;
+const DIAGRAM_START_REG = /^\s*@start\w+/i;
+const DIAGRAM_END_REG = /^\s*@end\w+/i;
+const STARTSUB_REG = /^\s*!startsub\s+(\w+)/i;
+const ENDSUB_REG = /^\s*!endsub\b/i;
+const RETURN_REG = /!return\b/i;
+const WORD_REG = new RegExp(NAME, 'g');
+
+export function parse(text: string): ParsedFile {
+    const lines = text.split(/\r\n|\r|\n/);
+    const result: ParsedFile = { definitions: [], includes: [], diagrams: [], subs: {} };
+    const globals = new Set<string>();
+    let block: Definition | undefined;
+    let blockNames = new Set<string>();
+    let inComment = false;
+    let diagramStart = -1;
+    let sub: { name: string; startLine: number } | undefined;
+
+    const addGlobal = (name: string, line: number, character: number) => {
+        if (globals.has(name)) return;
+        globals.add(name);
+        result.definitions.push({ name, kind: 'global', line, character });
+    };
+    const addLocal = (name: string, line: number, character: number) => {
+        if (!block || blockNames.has(name)) return;
+        blockNames.add(name);
+        block.children!.push({ name, kind: 'local', line, character });
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        const text = lines[i];
+        const trimmed = text.trim();
+        if (inComment) {
+            if (trimmed.includes("'/")) inComment = false;
+            continue;
+        }
+        if (trimmed.startsWith("/'")) {
+            if (!trimmed.slice(2).includes("'/")) inComment = true;
+            continue;
+        }
+        if (trimmed.startsWith("'")) continue;
+
+        let m: RegExpExecArray | null;
+        if (DIAGRAM_START_REG.test(text)) { diagramStart = i; continue; }
+        if (DIAGRAM_END_REG.test(text)) {
+            if (diagramStart >= 0) result.diagrams.push({ startLine: diagramStart, endLine: i });
+            diagramStart = -1;
+            continue;
+        }
+        if ((m = STARTSUB_REG.exec(text))) { sub = { name: m[1], startLine: i + 1 }; continue; }
+        if (ENDSUB_REG.test(text)) {
+            if (sub) result.subs[sub.name] = { startLine: sub.startLine, endLine: i - 1 };
+            sub = undefined;
+            continue;
+        }
+        if ((m = INCLUDE_REG.exec(text))) {
+            const kind = m[1].toLowerCase() as IncludeKind;
+            let target = m[2];
+            const bang = target.lastIndexOf('!');
+            const suffix = bang > 0 ? target.slice(bang + 1) : undefined;
+            if (suffix !== undefined && /^\w+$/.test(suffix)) target = target.slice(0, bang).trim();
+            const ref: IncludeRef = { kind, target, line: i };
+            if (kind === 'includesub' && suffix) ref.sub = suffix;
+            result.includes.push(ref);
+            continue;
+        }
+        if ((m = BLOCK_START_REG.exec(text))) {
+            const def: Definition = {
+                name: m[3],
+                kind: m[2].toLowerCase() as DefinitionKind,
+                line: i,
+                character: m[1].length,
+                children: [],
+            };
+            const paramsOffset = text.indexOf('(', m[1].length + m[3].length) + 1;
+            let pm: RegExpExecArray | null;
+            PARAM_REG.lastIndex = 0;
+            while ((pm = PARAM_REG.exec(m[4]))) {
+                def.children!.push({
+                    name: pm[3], kind: 'parameter', line: i,
+                    character: paramsOffset + pm.index + pm[1].length + pm[2].length,
+                });
+            }
+            result.definitions.push(def);
+            if (RETURN_REG.test(m[5])) {
+                def.endLine = i;
+            } else {
+                block = def;
+                blockNames = new Set(def.children!.map(c => c.name));
+            }
+            continue;
+        }
+        if (BLOCK_END_REG.test(text)) {
+            if (block) block.endLine = i;
+            block = undefined;
+            continue;
+        }
+        if ((m = GLOBAL_REG.exec(text))) { addGlobal(m[2], i, m[1].length); continue; }
+        if ((m = LOCAL_REG.exec(text))) { addLocal(m[2], i, m[1].length); continue; }
+        if ((m = ASSIGN_REG.exec(text))) {
+            if (block) addLocal(m[2], i, m[1].length);
+            else addGlobal(m[2], i, m[1].length);
+        }
+    }
+    return result;
+}
+
+export function wordAt(lineText: string, character: number): { name: string; start: number; end: number } | undefined {
+    WORD_REG.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = WORD_REG.exec(lineText))) {
+        const start = m.index;
+        const end = start + m[0].length;
+        if (start <= character && character < end) return { name: m[0], start, end };
+        if (start > character) break;
+    }
+    return undefined;
+}

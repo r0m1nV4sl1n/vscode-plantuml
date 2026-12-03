@@ -388,7 +388,8 @@
     "vscode:prepublish": "npm run buildsyntax && tsc -p ./",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "buildsyntax": "node ./scripts/build-syntax.js"
+    "buildsyntax": "node ./scripts/build-syntax.js",
+    "test:unit": "tsc -p ./ && mocha --ui tdd \"out/test/unit/**/*.test.js\""
   },
   "devDependencies": {
     "@types/mocha": "^9.1.1",
@@ -396,6 +397,7 @@
     "@types/vscode": "^1.57.0",
     "js-yaml": "^3.13.1",
     "markdown-it": "^13.0.1",
+    "mocha": "^10.8.2",
     "plist": "^3.0.2",
     "typescript": "^4.8.2"
   },
