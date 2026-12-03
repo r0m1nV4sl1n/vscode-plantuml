@@ -1,0 +1,11 @@
+' Library A
+!include nested.puml
+
+!procedure $toto()
+  !local $msg = "from a.puml"
+  note "$msg" as N
+!endprocedure
+
+!function $titre()
+  !return "Titre"
+!endfunction

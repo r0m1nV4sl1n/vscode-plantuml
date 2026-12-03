@@ -68,3 +68,8 @@ export function expand(file: string, text: string, cursorLine: number, source: F
     if (cursorIndex < 0) cursorIndex = ordered.length;
     return { ordered, cursorIndex };
 }
+
+// Standard library (`<C4/C4>`) and URL includes cannot be navigated to.
+export function isIgnoredTarget(target: string): boolean {
+    return target.startsWith('<') || /^https?:\/\//i.test(target);
+}

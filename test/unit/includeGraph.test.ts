@@ -31,3 +31,15 @@ suite('includeGraph', () => {
         assert.deepStrictEqual(e.ordered.map(l => l.def.name), ['$two']);
     });
 });
+
+import { isIgnoredTarget } from '../../src/plantuml/navigation/includeGraph';
+
+suite('isIgnoredTarget', () => {
+    test('stdlib and URLs are ignored, file paths are not', () => {
+        assert.strictEqual(isIgnoredTarget('<C4/C4_Container>'), true);
+        assert.strictEqual(isIgnoredTarget('https://example.com/x.puml'), true);
+        assert.strictEqual(isIgnoredTarget('HTTP://example.com/x.puml'), true);
+        assert.strictEqual(isIgnoredTarget('lib/a.puml'), false);
+        assert.strictEqual(isIgnoredTarget('/abs/a.puml'), false);
+    });
+});
