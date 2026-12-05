@@ -49,7 +49,11 @@ function containsWord(name: string, word: string): boolean {
         const before = name[p - 1];
         const after = name[p + w.length];
         const startOk = p === 0 || before === '_' || (isUpper(name[p]) && isLowerOrDigit(before));
-        const endOk = after === undefined || after === '_' || isUpper(after) || /[0-9]/.test(after);
+        // An uppercase letter after an uppercase match only ends the word when it starts a
+        // new camelCase word (`OKValue`), not when the caps word goes on (`OKAY`, `NOKIA`).
+        const last = name[p + w.length - 1];
+        const capsRun = isUpper(after ?? '') && isUpper(last) && !isLowerOrDigit(name[p + w.length + 1] ?? '');
+        const endOk = after === undefined || after === '_' || /[0-9]/.test(after) || (isUpper(after) && !capsRun);
         if (startOk && endOk) return true;
     }
     return false;

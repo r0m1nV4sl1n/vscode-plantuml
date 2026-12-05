@@ -118,4 +118,15 @@ suite('coloring', () => {
             mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR);
         assert.deepStrictEqual(r.map(x => x.line), [0]);
     });
+
+    test('all-caps words containing OK/NOK are not whole-word matches', () => {
+        const c = (n: string) => colorForName(n, DEFAULT_NAME_RULES);
+        assert.strictEqual(c('$OKAY'), undefined);
+        assert.strictEqual(c('$checkOKAY'), undefined);
+        assert.strictEqual(c('$getOKAYStatus'), undefined);
+        assert.strictEqual(c('$OKTA'), undefined);
+        assert.strictEqual(c('$NOKIA'), undefined);
+        assert.strictEqual(c('$checkOKValue'), '#4FAF6D');
+        assert.strictEqual(c('$OkStatus'), '#4FAF6D');
+    });
 });
