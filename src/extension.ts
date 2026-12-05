@@ -8,6 +8,7 @@ import { config } from './plantuml/config';
 import { previewer } from './providers/previewer';
 import { Symbol } from "./providers/symboler";
 import { DefinitionNavigator } from "./providers/definition";
+import { Colorizer } from "./providers/colorizer";
 import { Completion } from "./providers/completion";
 import { Signature } from "./providers/signature";
 import { Formatter } from "./providers/formatter";
@@ -43,6 +44,7 @@ export function activate(context: vscode.ExtensionContext) {
             new Formatter(),
             new Symbol(),
             new DefinitionNavigator(),
+            new Colorizer(),
             new Completion(),
             new Signature(),
             new Diagnoser(ext),
