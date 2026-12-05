@@ -14,6 +14,7 @@ export const DEFAULT_NAME_RULES: NameRule[] = [
     { contains: 'Ok', color: '#4FAF6D' },
 ];
 export const DEFAULT_VARIABLE_COLOR = '#B267E6';
+export const DEFAULT_PROCEDURE_COLOR = '#D16D9E';
 
 const COLOR_REG = /^#[0-9A-Fa-f]{6}$/;
 const WORD_REG = /\$?[A-Za-z_][A-Za-z0-9_]*/g;
@@ -36,11 +37,29 @@ export function sanitizeRules(raw: unknown): NameRule[] {
     return rules;
 }
 
+const isUpper = (c: string) => c !== c.toLowerCase() && c === c.toUpperCase();
+const isLowerOrDigit = (c: string) => /[0-9]/.test(c) || (c !== c.toUpperCase() && c === c.toLowerCase());
+
+// True when `word` appears in `name` (case ignored) as a whole word: at the start/end,
+// next to `_`, or on a camelCase boundary (`controleOk`, `controle_OK`, `OK_final`).
+function containsWord(name: string, word: string): boolean {
+    const lower = name.toLowerCase();
+    const w = word.toLowerCase();
+    for (let p = lower.indexOf(w); p >= 0; p = lower.indexOf(w, p + 1)) {
+        const before = name[p - 1];
+        const after = name[p + w.length];
+        const startOk = p === 0 || before === '_' || (isUpper(name[p]) && isLowerOrDigit(before));
+        const endOk = after === undefined || after === '_' || isUpper(after) || /[0-9]/.test(after);
+        if (startOk && endOk) return true;
+    }
+    return false;
+}
+
 export function colorForName(name: string, rules: NameRule[]): string | undefined {
     const bare = name.startsWith('$') ? name.slice(1) : name;
     for (const rule of rules) {
-        if (rule.startsWith !== undefined && !bare.startsWith(rule.startsWith)) continue;
-        if (rule.contains !== undefined && !bare.includes(rule.contains)) continue;
+        if (rule.startsWith !== undefined && !bare.toLowerCase().startsWith(rule.startsWith.toLowerCase())) continue;
+        if (rule.contains !== undefined && !containsWord(bare, rule.contains)) continue;
         return rule.color;
     }
     return undefined;
@@ -48,7 +67,7 @@ export function colorForName(name: string, rules: NameRule[]): string | undefine
 
 export interface ColoredRange { line: number; start: number; end: number; color: string; }
 
-export function colorRanges(file: string, text: string, source: FileSource, rules: NameRule[], variableColor: string): ColoredRange[] {
+export function colorRanges(file: string, text: string, source: FileSource, rules: NameRule[], variableColor: string, defaultColor?: string): ColoredRange[] {
     const lines = text.split(/\r\n|\r|\n/);
     const code = codeLines(text);
     const parsed = parse(text);
@@ -79,7 +98,7 @@ export function colorRanges(file: string, text: string, source: FileSource, rule
                 const name = m[0];
                 let color: string | undefined;
                 const isCall = name.startsWith('$') || /^\s*\(/.test(lines[i].slice(m.index + name.length));
-                if (callables.has(name)) { if (isCall) color = colorForName(name, rules); }
+                if (callables.has(name)) { if (isCall) color = colorForName(name, rules) ?? defaultColor; }
                 else if (name.startsWith('$') && (locals.has(name) || globals.has(name))) color = variableColor;
                 if (color) result.push({ line: i, start: m.index, end: m.index + name.length, color });
             }

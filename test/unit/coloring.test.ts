@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { codeLines } from '../../src/plantuml/navigation/parser';
 import { FileSource } from '../../src/plantuml/navigation/includeGraph';
 import {
-    colorForName, colorRanges, sanitizeRules, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR,
+    colorForName, colorRanges, sanitizeRules, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR,
 } from '../../src/plantuml/navigation/coloring';
 
 const libFiles: { [f: string]: string } = {
@@ -26,8 +26,8 @@ suite('coloring', () => {
         assert.strictEqual(c('$checkNok'), '#E85A4F');
         assert.strictEqual(c('$checkOk'), '#4FAF6D');
         assert.strictEqual(c('$fooNokOk'), '#E85A4F');
-        assert.strictEqual(c('$checkOK'), undefined);
-        assert.strictEqual(c('$IhmX'), undefined);
+        assert.strictEqual(c('$checkOK'), '#4FAF6D');
+        assert.strictEqual(c('$IhmX'), '#4FAF6D');
     });
 
     test('sanitizeRules drops invalid entries', () => {
@@ -85,5 +85,37 @@ suite('coloring', () => {
 
     test('procedure name without $ is colored only when followed by (', () => {
         assert.deepStrictEqual(ranges('!procedure ihmA()\n!endprocedure\nAlice -> Bob : ihmA is shown\nihmA ()').map(r => r.line), [0, 3]);
+    });
+
+    test('rules ignore case; contains matches whole words only', () => {
+        const c = (n: string) => colorForName(n, DEFAULT_NAME_RULES);
+        assert.strictEqual(c('$IHMx'), '#4FAF6D');
+        assert.strictEqual(c('$LogTrace'), '#E8794A');
+        assert.strictEqual(c('$controle_OK'), '#4FAF6D');
+        assert.strictEqual(c('$OK_final'), '#4FAF6D');
+        assert.strictEqual(c('$verifNOK'), '#E85A4F');
+        assert.strictEqual(c('$verif_nok'), '#E85A4F');
+        assert.strictEqual(c('$IHMValiderNOK'), '#4FAF6D');
+        assert.strictEqual(c('$token'), undefined);
+        assert.strictEqual(c('$okay'), undefined);
+        assert.strictEqual(c('$book'), undefined);
+        assert.strictEqual(c('$controleNok'), '#E85A4F');
+    });
+
+    test('procedures and functions without rule get the default color, variables never', () => {
+        const r = colorRanges('/r/main.puml', '!$v = 1\n!procedure $foo()\n!endprocedure\n$foo()\nAlice -> Bob : $v',
+            mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR);
+        assert.deepStrictEqual(r.map(x => [x.line, x.color]),
+            [[0, V], [1, '#D16D9E'], [3, '#D16D9E'], [4, V]]);
+    });
+
+    test('no default color when defaultColor is undefined', () => {
+        assert.deepStrictEqual(ranges('!procedure $foo()\n!endprocedure\n$foo()'), []);
+    });
+
+    test('bare name in a label stays uncolored with a default color', () => {
+        const r = colorRanges('/r/main.puml', '!procedure foo()\n!endprocedure\nAlice -> Bob : foo here',
+            mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR);
+        assert.deepStrictEqual(r.map(x => x.line), [0]);
     });
 });
