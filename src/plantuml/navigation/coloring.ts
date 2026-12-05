@@ -5,16 +5,6 @@ import { expand, FileSource } from './includeGraph';
 
 export interface NameRule { startsWith?: string; contains?: string; color: string; }
 
-export const DEFAULT_NAME_RULES: NameRule[] = [
-    { startsWith: 'ihm', color: '#4FAF6D' },
-    { startsWith: 'log', color: '#E8794A' },
-    { startsWith: 'exigence', color: '#3E9EC9' },
-    { startsWith: 'adu', color: '#E0B23C' },
-    { contains: 'Nok', color: '#E85A4F' },
-    { contains: 'Ok', color: '#4FAF6D' },
-];
-export const DEFAULT_VARIABLE_COLOR = '#B267E6';
-export const DEFAULT_PROCEDURE_COLOR = '#D16D9E';
 
 const COLOR_REG = /^#[0-9A-Fa-f]{6}$/;
 const WORD_REG = /\$?[A-Za-z_][A-Za-z0-9_]*/g;
@@ -59,6 +49,21 @@ function containsWord(name: string, word: string): boolean {
     return false;
 }
 
+export interface ColorationConfig { rules: NameRule[]; variables?: string; default?: string; }
+
+// Validates the `plantuml.coloration` setting. Undefined = no coloring at all
+// (setting absent, not an object, disabled, or nothing valid in it).
+export function readColorationConfig(raw: unknown): ColorationConfig | undefined {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    const r = raw as { [key: string]: unknown };
+    if (r.enabled === false) return undefined;
+    const config: ColorationConfig = { rules: sanitizeRules(r.rules) };
+    if (isColor(r.variables)) config.variables = r.variables;
+    if (isColor(r.default)) config.default = r.default;
+    if (!config.rules.length && !config.variables && !config.default) return undefined;
+    return config;
+}
+
 export function colorForName(name: string, rules: NameRule[]): string | undefined {
     const bare = name.startsWith('$') ? name.slice(1) : name;
     for (const rule of rules) {
@@ -71,7 +76,7 @@ export function colorForName(name: string, rules: NameRule[]): string | undefine
 
 export interface ColoredRange { line: number; start: number; end: number; color: string; }
 
-export function colorRanges(file: string, text: string, source: FileSource, rules: NameRule[], variableColor: string, defaultColor?: string): ColoredRange[] {
+export function colorRanges(file: string, text: string, source: FileSource, rules: NameRule[], variableColor?: string, defaultColor?: string): ColoredRange[] {
     const lines = text.split(/\r\n|\r|\n/);
     const code = codeLines(text);
     const parsed = parse(text);

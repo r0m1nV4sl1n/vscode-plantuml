@@ -26,10 +26,7 @@
 	"plantuml.configuration.exportMapFile": "Activer l'export d'image map (.cmapx).",
 	"plantuml.configuration.java": "Emplacement de l'exécutable 'java'",
 	"plantuml.configuration.includepaths": "Spécifier les chemins inclus ['includepaths'] autres que le dossier source et le 'diagramsRoot'.",
-	"plantuml.configuration.coloration.enabled": "Active la coloration des noms de procédures, fonctions et variables.",
-	"plantuml.configuration.coloration.variableColor": "Couleur des variables globales et locales.",
-	"plantuml.configuration.coloration.defaultColor": "Couleur des procédures et fonctions qui ne correspondent à aucune règle (vide = aucune couleur).",
-	"plantuml.configuration.coloration.nameRules": "Règles de couleur des noms de procédures et fonctions, dans l'ordre : la première qui correspond s'applique (nom sans $, casse ignorée ; \"contains\" = mot entier).",
+	"plantuml.configuration.coloration": "Coloration des procédures, fonctions et variables : règles et couleurs. Aucune coloration sans ce réglage. Voir readme_rva.md.",
 	"plantuml.configuration.lintDiagramNoName": "Message quand le diagramme n'a pas de nom (par l'analyseur statique ['lint']).",
 	"plantuml.untrusted.description": "Requis pour charger les paramètres d'espace de travail vulnérables."
 }

@@ -1,0 +1,14 @@
+{
+  "plantuml.coloration": {
+    "variables": "#B267E6",
+    "default": "#D16D9E",
+    "rules": [
+      { "startsWith": "ihm", "color": "#4FAF6D" },
+      { "startsWith": "log", "color": "#E8794A" },
+      { "startsWith": "exigence", "color": "#3E9EC9" },
+      { "startsWith": "adu", "color": "#E0B23C" },
+      { "contains": "Nok", "color": "#E85A4F" },
+      { "contains": "Ok", "color": "#4FAF6D" }
+    ]
+  }
+}
