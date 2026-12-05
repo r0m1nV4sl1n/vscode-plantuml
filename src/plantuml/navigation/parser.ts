@@ -46,7 +46,6 @@ export function parse(text: string): ParsedFile {
     const globals = new Set<string>();
     let block: Definition | undefined;
     let blockNames = new Set<string>();
-    let inComment = false;
     let diagramStart = -1;
     let sub: { name: string; startLine: number } | undefined;
 
@@ -61,18 +60,10 @@ export function parse(text: string): ParsedFile {
         block.children!.push({ name, kind: 'local', line, character });
     };
 
+    const code = codeLines(text);
     for (let i = 0; i < lines.length; i++) {
+        if (!code[i]) continue;
         const text = lines[i];
-        const trimmed = text.trim();
-        if (inComment) {
-            if (trimmed.includes("'/")) inComment = false;
-            continue;
-        }
-        if (trimmed.startsWith("/'")) {
-            if (!trimmed.slice(2).includes("'/")) inComment = true;
-            continue;
-        }
-        if (trimmed.startsWith("'")) continue;
 
         let m: RegExpExecArray | null;
         if (DIAGRAM_START_REG.test(text)) { diagramStart = i; continue; }
@@ -137,6 +128,24 @@ export function parse(text: string): ParsedFile {
         }
     }
     return result;
+}
+
+// For each line, true when it is code: false for `'` comment lines and for lines
+// inside (or opening/closing) a `/' … '/` block comment starting a line.
+export function codeLines(text: string): boolean[] {
+    let inComment = false;
+    return text.split(/\r\n|\r|\n/).map(line => {
+        const trimmed = line.trim();
+        if (inComment) {
+            if (trimmed.includes("'/")) inComment = false;
+            return false;
+        }
+        if (trimmed.startsWith("/'")) {
+            if (!trimmed.slice(2).includes("'/")) inComment = true;
+            return false;
+        }
+        return !trimmed.startsWith("'");
+    });
 }
 
 // Splits the parameter list whose `(` is at index `open`, honouring nested parentheses
