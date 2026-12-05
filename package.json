@@ -346,6 +346,13 @@
           "pattern": "^#[0-9A-Fa-f]{6}$",
           "description": "%plantuml.configuration.coloration.variableColor%"
         },
+        "plantuml.coloration.defaultColor": {
+          "type": "string",
+          "scope": "resource",
+          "default": "#D16D9E",
+          "pattern": "^(#[0-9A-Fa-f]{6})?$",
+          "description": "%plantuml.configuration.coloration.defaultColor%"
+        },
         "plantuml.coloration.nameRules": {
           "type": "array",
           "scope": "resource",

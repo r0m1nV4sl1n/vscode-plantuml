@@ -29,7 +29,8 @@
 	"plantuml.configuration.includepaths": "Specifies the include paths besides source folder and the 'diagramsRoot'.",
 	"plantuml.configuration.coloration.enabled": "Enables coloring of procedure, function and variable names.",
 	"plantuml.configuration.coloration.variableColor": "Color of global and local variables.",
-	"plantuml.configuration.coloration.nameRules": "Color rules for procedure and function names, in order: the first matching rule applies (name without $, case-sensitive).",
+	"plantuml.configuration.coloration.defaultColor": "Color of procedures and functions matching no rule (empty = no color).",
+	"plantuml.configuration.coloration.nameRules": "Color rules for procedure and function names, in order: the first matching rule applies (name without $, case ignored; \"contains\" matches a whole word).",
 	"plantuml.configuration.lintDiagramNoName": "lint when diagram is unamed.",
 	"plantuml.untrusted.description": "Required for loading vulnerable workspace settings"
 }

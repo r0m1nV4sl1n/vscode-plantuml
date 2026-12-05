@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { languageid } from '../plantuml/common';
 import {
-    colorRanges, sanitizeRules, isColor, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR,
+    colorRanges, sanitizeRules, isColor, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR,
 } from '../plantuml/navigation/coloring';
 import { createFileSource } from '../plantuml/navigation/vscodeSource';
 
@@ -85,9 +85,11 @@ export class Colorizer extends vscode.Disposable {
         if (conf.get<boolean>('coloration.enabled', true)) {
             const rawRules = conf.get<unknown>('coloration.nameRules', DEFAULT_NAME_RULES);
             const variableColor = conf.get<unknown>('coloration.variableColor', DEFAULT_VARIABLE_COLOR);
+            const rawDefault = conf.get<unknown>('coloration.defaultColor', DEFAULT_PROCEDURE_COLOR);
+            const defaultColor = rawDefault === '' ? undefined : isColor(rawDefault) ? rawDefault : DEFAULT_PROCEDURE_COLOR;
             try {
                 const ranges = colorRanges(document.uri.fsPath, document.getText(), createFileSource(),
-                    sanitizeRules(rawRules), isColor(variableColor) ? variableColor : DEFAULT_VARIABLE_COLOR);
+                    sanitizeRules(rawRules), isColor(variableColor) ? variableColor : DEFAULT_VARIABLE_COLOR, defaultColor);
                 for (const r of ranges) {
                     if (!byColor.has(r.color)) byColor.set(r.color, []);
                     byColor.get(r.color)!.push(new vscode.Range(r.line, r.start, r.line, r.end));

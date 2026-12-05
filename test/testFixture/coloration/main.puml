@@ -29,6 +29,18 @@
   !return $titre
 !endfunction
 
+!procedure $IHMMajuscules()
+!endprocedure
+
+!procedure $controle_OK()
+!endprocedure
+
+!procedure $tokenCheck()
+!endprocedure
+
+$IHMMajuscules()
+$controle_OK()
+$tokenCheck()
 $ihmAfficher("accueil")
 $logTrace($titre)
 $exigenceVerifier()
