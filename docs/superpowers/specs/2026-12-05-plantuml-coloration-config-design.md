@@ -31,8 +31,10 @@ Sans configuration : aucune coloration, navigation et Outline inchangées.
 ## Documentation
 
 - `readme_rva.md`, section « Configurer la coloration » : où placer le réglage (Paramètres
-  utilisateur / `.vscode/settings.json` du projet, priorité du projet qui remplace l'objet
-  entier), format, règles acceptées, exemples de correspondance, erreurs courantes.
+  utilisateur / `.vscode/settings.json` du projet ; VS Code fusionne les objets champ par
+  champ, la liste `rules` du projet remplace celle de l'utilisateur en bloc — corrigé après
+  relecture), format, règles acceptées, exemples de correspondance, erreurs courantes (dont
+  l'ancien `plantuml.coloration.enabled: false`, encore vu comme `enabled`).
 - `exemples/coloration.settings.json` : configuration actuelle complète (6 règles, `#B267E6`,
   `#D16D9E`), prête à coller.
 - Entrée `2.18.1+RVA.3` dans `readme_rva.md`.

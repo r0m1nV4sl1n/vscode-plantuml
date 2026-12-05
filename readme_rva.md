@@ -8,7 +8,7 @@ Format du numéro : `<version officielle>+RVA.<x>`.
 
 - Plus aucune règle ni couleur de coloration dans le plugin : tout se configure dans le réglage `plantuml.coloration` du `settings.json` (voir [Configurer la coloration](#configurer-la-coloration)).
 - Sans ce réglage, aucune coloration : les noms gardent les couleurs du thème ; la navigation et le plan du fichier ne changent pas.
-- Les réglages `plantuml.coloration.enabled`, `plantuml.coloration.variableColor`, `plantuml.coloration.defaultColor` et `plantuml.coloration.nameRules` sont **supprimés** et remplacés par le réglage unique `plantuml.coloration`. Pour retrouver la coloration de la RVA.2, recopier l'[exemple complet](#exemple-complet).
+- Les réglages `plantuml.coloration.enabled`, `plantuml.coloration.variableColor`, `plantuml.coloration.defaultColor` et `plantuml.coloration.nameRules` sont **supprimés** et remplacés par le réglage unique `plantuml.coloration`. Pour retrouver la coloration de la RVA.2, recopier l'[exemple complet](#exemple-complet) et **effacer les anciens réglages** de vos `settings.json` (voir [Erreurs courantes](#erreurs-courantes)).
 - Fichier d'exemple prêt à copier : [`exemples/coloration.settings.json`](exemples/coloration.settings.json).
 
 ## 2.18.1+RVA.2
@@ -40,7 +40,13 @@ Le réglage `plantuml.coloration` s'écrit dans un fichier `settings.json` de VS
 - **Pour tous vos projets** : Paramètres utilisateur. Palette de commandes (`Ctrl+Maj+P`) → *Préférences : Ouvrir les paramètres utilisateur (JSON)*.
 - **Pour un seul projet** : le fichier `.vscode/settings.json` à la racine du dossier ouvert (à créer s'il n'existe pas). Il peut être versionné avec le projet pour partager les règles.
 
-Si les deux existent, **le réglage du projet remplace entièrement celui de l'utilisateur** : l'objet n'est pas fusionné, il faut donc y remettre toutes les règles voulues.
+Si les deux existent, VS Code **combine les deux objets champ par champ** : chaque champ défini dans le projet (`rules`, `variables`, `default`, `enabled`) remplace celui de l'utilisateur, les autres sont repris de l'utilisateur. La liste `rules` est remplacée **en bloc**, jamais fusionnée règle par règle. Exemples :
+
+| Utilisateur | Projet | Résultat |
+|---|---|---|
+| exemple complet | `{ "variables": "#112233" }` | règles et couleur par défaut de l'utilisateur, variables en `#112233` |
+| exemple complet | `{ "rules": [ … ] }` | seulement les règles du projet, `variables` et `default` de l'utilisateur |
+| exemple complet | `{ "enabled": false }` | aucune coloration dans ce projet |
 
 Le changement est appliqué immédiatement, sans recharger VS Code.
 
@@ -93,13 +99,13 @@ Chaque règle est un objet avec une couleur et au moins une condition :
 
 ## Erreurs courantes
 
-Une entrée invalide est ignorée sans message ; VS Code la souligne dans le `settings.json`.
+Une entrée invalide est ignorée sans message. VS Code souligne dans le `settings.json` les couleurs mal écrites, les champs inconnus et les règles sans `color` ; une règle sans `startsWith` ni `contains` n'est pas soulignée mais reste ignorée.
 
 - Couleur sans `#` ou mal écrite (`"4FAF6D"`, `"vert"`, `"#4FAF6"`) : la règle ou la couleur est ignorée.
 - Règle sans `startsWith` ni `contains` : ignorée.
 - Virgule après le dernier élément d'une liste ou d'un objet : JSON invalide, VS Code le signale.
-- Anciens réglages `plantuml.coloration.nameRules`, `.variableColor`, `.defaultColor`, `.enabled` (RVA.2) : plus lus, à remplacer par le format ci-dessus.
-- Réglage de projet présent mais incomplet : il remplace celui de l'utilisateur, les règles manquantes ne s'appliquent pas.
+- Anciens réglages de la RVA.2 (`plantuml.coloration.nameRules`, `.variableColor`, `.defaultColor`, `.enabled`) : à **effacer**. Les trois premiers ne sont plus lus, mais `"plantuml.coloration.enabled": false` est encore vu par VS Code comme le champ `enabled` du nouveau réglage et **coupe toute la coloration**, même si des règles sont définies ailleurs.
+- Réglage de projet avec sa propre liste `rules` : elle remplace en bloc la liste de l'utilisateur ; les règles de l'utilisateur absentes de cette liste ne s'appliquent pas dans ce projet.
 
 ## Exemple complet
 
