@@ -85,3 +85,21 @@ contient la ligne).
   et prendre toutes les définitions visibles, sans tenir compte de la position du curseur.
 - Ignorer les occurrences dans les commentaires (`'` et `/' … '/`), comme l'analyseur.
 - Une seule `TextEditorDecorationType` par couleur distincte, recréées quand les réglages changent.
+
+## Révision 1 (après test utilisateur, 2026-12-05)
+
+**Casse ignorée** pour toutes les règles de nom (décision de l'utilisateur, option B) :
+- `startsWith` : préfixe comparé sans tenir compte de la casse (`ihm`, `IHM`, `Ihm`…).
+- `contains` : texte comparé sans tenir compte de la casse **et seulement comme mot entier** du
+  nom : début ou fin du nom, ou séparé par `_`, ou frontière de casse « camelCase » (le mot
+  commence par une majuscule précédée d'une minuscule/chiffre, et est suivi d'une majuscule,
+  d'un `_`, ou de la fin). Exemples : `controleOk`, `controle_OK`, `OK_final`, `ihmValiderNOK`
+  correspondent ; `token`, `book`, `lookup`, `okay` ne correspondent pas à `Ok`.
+- L'ordre de priorité ne change pas (début du nom, puis `Nok`, puis `Ok`).
+
+**Couleur par défaut** des procédures et fonctions sans règle : rose `#D16D9E` (choix de
+l'utilisateur), réglage `plantuml.coloration.defaultColor`. Valeur vide `""` = pas de couleur
+par défaut ; valeur invalide = `#D16D9E` *(décisions du concepteur)*.
+
+**Version** du paquet : reste `2.18.1+RVA.2` (décision de l'utilisateur ; réinstaller avec
+`code --install-extension … --force`).
