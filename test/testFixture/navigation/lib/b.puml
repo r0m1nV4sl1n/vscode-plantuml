@@ -1,0 +1,3 @@
+' Not included by main.puml: Ctrl+click must never land here
+!procedure $toto()
+!endprocedure

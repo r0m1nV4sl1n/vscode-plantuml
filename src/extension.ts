@@ -7,6 +7,7 @@ import * as nls from "vscode-nls";
 import { config } from './plantuml/config';
 import { previewer } from './providers/previewer';
 import { Symbol } from "./providers/symboler";
+import { DefinitionNavigator } from "./providers/definition";
 import { Completion } from "./providers/completion";
 import { Signature } from "./providers/signature";
 import { Formatter } from "./providers/formatter";
@@ -41,6 +42,7 @@ export function activate(context: vscode.ExtensionContext) {
             new CommandExtractSource(),
             new Formatter(),
             new Symbol(),
+            new DefinitionNavigator(),
             new Completion(),
             new Signature(),
             new Diagnoser(ext),

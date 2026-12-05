@@ -56,7 +56,7 @@ function resolveInclude(content: string | string[], searchPaths: string[]): stri
     return processedLines.join('\n');
 }
 
-function getSearchPaths(uri: vscode.Uri): string[] {
+export function getSearchPaths(uri: vscode.Uri): string[] {
     let searchPaths: string[] = []
     if (uri) {
         searchPaths.push(path.dirname(uri.fsPath));
@@ -68,7 +68,7 @@ function getSearchPaths(uri: vscode.Uri): string[] {
     return Array.from(new Set(searchPaths));
 }
 
-function findFile(file: string, searchPaths: string[]): string {
+export function findFile(file: string, searchPaths: string[]): string {
     let found: string;
     for (let dir of searchPaths) {
         found = path.join(dir, file);

@@ -1,0 +1,7 @@
+@startuml
+!include lib/a.puml
+
+Alice -> Bob : $titre()
+$toto()
+$deep
+@enduml
