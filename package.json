@@ -333,74 +333,50 @@
           "default": [],
           "description": "%plantuml.configuration.includepaths%"
         },
-        "plantuml.coloration.enabled": {
-          "type": "boolean",
+        "plantuml.coloration": {
+          "type": "object",
           "scope": "resource",
-          "default": true,
-          "description": "%plantuml.configuration.coloration.enabled%"
-        },
-        "plantuml.coloration.variableColor": {
-          "type": "string",
-          "scope": "resource",
-          "default": "#B267E6",
-          "pattern": "^#[0-9A-Fa-f]{6}$",
-          "description": "%plantuml.configuration.coloration.variableColor%"
-        },
-        "plantuml.coloration.defaultColor": {
-          "type": "string",
-          "scope": "resource",
-          "default": "#D16D9E",
-          "pattern": "^(#[0-9A-Fa-f]{6})?$",
-          "description": "%plantuml.configuration.coloration.defaultColor%"
-        },
-        "plantuml.coloration.nameRules": {
-          "type": "array",
-          "scope": "resource",
-          "default": [
-            {
-              "startsWith": "ihm",
-              "color": "#4FAF6D"
+          "default": {},
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "false = coloration désactivée / disabled"
             },
-            {
-              "startsWith": "log",
-              "color": "#E8794A"
+            "variables": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "#RRGGBB"
             },
-            {
-              "startsWith": "exigence",
-              "color": "#3E9EC9"
+            "default": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "#RRGGBB"
             },
-            {
-              "startsWith": "adu",
-              "color": "#E0B23C"
-            },
-            {
-              "contains": "Nok",
-              "color": "#E85A4F"
-            },
-            {
-              "contains": "Ok",
-              "color": "#4FAF6D"
-            }
-          ],
-          "items": {
-            "type": "object",
-            "properties": {
-              "startsWith": {
-                "type": "string"
-              },
-              "contains": {
-                "type": "string"
-              },
-              "color": {
-                "type": "string",
-                "pattern": "^#[0-9A-Fa-f]{6}$"
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "startsWith": {
+                    "type": "string"
+                  },
+                  "contains": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  }
+                },
+                "required": [
+                  "color"
+                ]
               }
-            },
-            "required": [
-              "color"
-            ]
+            }
           },
-          "description": "%plantuml.configuration.coloration.nameRules%"
+          "description": "%plantuml.configuration.coloration%"
         },
         "plantuml.lintDiagramNoName": {
           "type": "boolean",

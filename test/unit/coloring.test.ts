@@ -1,8 +1,10 @@
 import * as assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
 import { codeLines } from '../../src/plantuml/navigation/parser';
 import { FileSource } from '../../src/plantuml/navigation/includeGraph';
 import {
-    colorForName, colorRanges, sanitizeRules, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR,
+    colorForName, colorRanges, sanitizeRules, readColorationConfig,
 } from '../../src/plantuml/navigation/coloring';
 
 const libFiles: { [f: string]: string } = {
@@ -12,13 +14,16 @@ const mem: FileSource = {
     resolve: (target: string) => libFiles['/r/' + target] !== undefined ? '/r/' + target : undefined,
     read: (file: string) => libFiles[file],
 };
-const ranges = (text: string) => colorRanges('/r/main.puml', text, mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR);
+const ROOT = path.resolve(__dirname, '../../..');
+const example = readColorationConfig(JSON.parse(fs.readFileSync(path.join(ROOT, 'exemples/coloration.settings.json'), 'utf8'))['plantuml.coloration'])!;
+const RULES = example.rules, VAR = example.variables!, DEF = example.default!;
+const ranges = (text: string) => colorRanges('/r/main.puml', text, mem, RULES, VAR);
 
 const G = '#4FAF6D', V = '#B267E6';
 
 suite('coloring', () => {
     test('colorForName: prefix wins, then Nok before Ok, case-sensitive', () => {
-        const c = (n: string) => colorForName(n, DEFAULT_NAME_RULES);
+        const c = (n: string) => colorForName(n, RULES);
         assert.strictEqual(c('$ihmValiderNok'), '#4FAF6D');
         assert.strictEqual(c('$logX'), '#E8794A');
         assert.strictEqual(c('exigenceA'), '#3E9EC9');
@@ -88,7 +93,7 @@ suite('coloring', () => {
     });
 
     test('rules ignore case; contains matches whole words only', () => {
-        const c = (n: string) => colorForName(n, DEFAULT_NAME_RULES);
+        const c = (n: string) => colorForName(n, RULES);
         assert.strictEqual(c('$IHMx'), '#4FAF6D');
         assert.strictEqual(c('$LogTrace'), '#E8794A');
         assert.strictEqual(c('$controle_OK'), '#4FAF6D');
@@ -104,7 +109,7 @@ suite('coloring', () => {
 
     test('procedures and functions without rule get the default color, variables never', () => {
         const r = colorRanges('/r/main.puml', '!$v = 1\n!procedure $foo()\n!endprocedure\n$foo()\nAlice -> Bob : $v',
-            mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR);
+            mem, RULES, VAR, DEF);
         assert.deepStrictEqual(r.map(x => [x.line, x.color]),
             [[0, V], [1, '#D16D9E'], [3, '#D16D9E'], [4, V]]);
     });
@@ -115,12 +120,12 @@ suite('coloring', () => {
 
     test('bare name in a label stays uncolored with a default color', () => {
         const r = colorRanges('/r/main.puml', '!procedure foo()\n!endprocedure\nAlice -> Bob : foo here',
-            mem, DEFAULT_NAME_RULES, DEFAULT_VARIABLE_COLOR, DEFAULT_PROCEDURE_COLOR);
+            mem, RULES, VAR, DEF);
         assert.deepStrictEqual(r.map(x => x.line), [0]);
     });
 
     test('all-caps words containing OK/NOK are not whole-word matches', () => {
-        const c = (n: string) => colorForName(n, DEFAULT_NAME_RULES);
+        const c = (n: string) => colorForName(n, RULES);
         assert.strictEqual(c('$OKAY'), undefined);
         assert.strictEqual(c('$checkOKAY'), undefined);
         assert.strictEqual(c('$getOKAYStatus'), undefined);
@@ -128,5 +133,34 @@ suite('coloring', () => {
         assert.strictEqual(c('$NOKIA'), undefined);
         assert.strictEqual(c('$checkOKValue'), '#4FAF6D');
         assert.strictEqual(c('$OkStatus'), '#4FAF6D');
+    });
+
+    test('example config reads back the current RVA configuration', () => {
+        assert.strictEqual(RULES.length, 6);
+        assert.deepStrictEqual(RULES[0], { startsWith: 'ihm', color: '#4FAF6D' });
+        assert.deepStrictEqual(RULES[5], { contains: 'Ok', color: '#4FAF6D' });
+        assert.strictEqual(VAR, '#B267E6');
+        assert.strictEqual(DEF, '#D16D9E');
+    });
+
+    test('readColorationConfig: absent, empty or disabled gives no coloring', () => {
+        assert.strictEqual(readColorationConfig(undefined), undefined);
+        assert.strictEqual(readColorationConfig({}), undefined);
+        assert.strictEqual(readColorationConfig({ enabled: false, rules: [{ startsWith: 'a', color: '#112233' }] }), undefined);
+        assert.strictEqual(readColorationConfig('x'), undefined);
+    });
+
+    test('readColorationConfig: invalid fields are dropped, valid ones kept', () => {
+        assert.deepStrictEqual(readColorationConfig({ variables: 'violet', rules: [{ startsWith: 'a', color: '#112233' }] }),
+            { rules: [{ startsWith: 'a', color: '#112233' }] });
+        assert.deepStrictEqual(readColorationConfig({ default: '#D16D9E' }), { rules: [], default: '#D16D9E' });
+    });
+
+    test('package.json declares only plantuml.coloration with an empty default', () => {
+        const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+        const conf = Array.isArray(pkg.contributes.configuration) ? pkg.contributes.configuration[0] : pkg.contributes.configuration;
+        const props = conf.properties;
+        assert.deepStrictEqual(Object.keys(props).filter((k: string) => k.startsWith('plantuml.coloration')), ['plantuml.coloration']);
+        assert.deepStrictEqual(props['plantuml.coloration'].default, {});
     });
 });
