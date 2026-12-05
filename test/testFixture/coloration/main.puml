@@ -1,0 +1,40 @@
+@startuml
+!$titre = "Coloration"
+
+!procedure $ihmAfficher($ecran)
+  !local $message = "Affichage " + $ecran
+  note "$message" as N1
+!endprocedure
+
+!procedure $logTrace($texte)
+  note "$texte" as N2
+!endprocedure
+
+!procedure $exigenceVerifier()
+!endprocedure
+
+!procedure $aduCharger()
+!endprocedure
+
+!procedure $controleOk()
+!endprocedure
+
+!procedure $controleNok()
+!endprocedure
+
+!procedure $ihmValiderNok()
+!endprocedure
+
+!function $sansRegle()
+  !return $titre
+!endfunction
+
+$ihmAfficher("accueil")
+$logTrace($titre)
+$exigenceVerifier()
+$aduCharger()
+$controleOk()
+$controleNok()
+$ihmValiderNok()
+Alice -> Bob : $sansRegle()
+@enduml

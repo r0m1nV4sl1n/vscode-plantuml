@@ -333,6 +333,68 @@
           "default": [],
           "description": "%plantuml.configuration.includepaths%"
         },
+        "plantuml.coloration.enabled": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": true,
+          "description": "%plantuml.configuration.coloration.enabled%"
+        },
+        "plantuml.coloration.variableColor": {
+          "type": "string",
+          "scope": "resource",
+          "default": "#B267E6",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "%plantuml.configuration.coloration.variableColor%"
+        },
+        "plantuml.coloration.nameRules": {
+          "type": "array",
+          "scope": "resource",
+          "default": [
+            {
+              "startsWith": "ihm",
+              "color": "#4FAF6D"
+            },
+            {
+              "startsWith": "log",
+              "color": "#E8794A"
+            },
+            {
+              "startsWith": "exigence",
+              "color": "#3E9EC9"
+            },
+            {
+              "startsWith": "adu",
+              "color": "#E0B23C"
+            },
+            {
+              "contains": "Nok",
+              "color": "#E85A4F"
+            },
+            {
+              "contains": "Ok",
+              "color": "#4FAF6D"
+            }
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "startsWith": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              }
+            },
+            "required": [
+              "color"
+            ]
+          },
+          "description": "%plantuml.configuration.coloration.nameRules%"
+        },
         "plantuml.lintDiagramNoName": {
           "type": "boolean",
           "scope": "resource",
