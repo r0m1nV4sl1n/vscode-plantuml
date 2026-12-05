@@ -82,4 +82,8 @@ suite('coloring', () => {
     test('codeLines', () => {
         assert.deepStrictEqual(codeLines("a\n' b\n/'\nc\n'/\nd"), [true, false, false, false, false, true]);
     });
+
+    test('procedure name without $ is colored only when followed by (', () => {
+        assert.deepStrictEqual(ranges('!procedure ihmA()\n!endprocedure\nAlice -> Bob : ihmA is shown\nihmA ()').map(r => r.line), [0, 3]);
+    });
 });

@@ -17,6 +17,10 @@ export class Colorizer extends vscode.Disposable {
         super(() => this.dispose());
         this._disposables.push(
             vscode.window.onDidChangeVisibleTextEditors(() => this.colorVisible()),
+            // A language mode change reopens the document: recolor (or clear) its editors.
+            vscode.workspace.onDidOpenTextDocument(d => vscode.window.visibleTextEditors
+                .filter(e => e.document === d)
+                .forEach(e => this.color(e))),
             vscode.workspace.onDidChangeTextDocument(e => this.schedule(e.document)),
             vscode.workspace.onDidChangeConfiguration(e => {
                 if (!e.affectsConfiguration('plantuml.coloration')) return;
@@ -60,7 +64,10 @@ export class Colorizer extends vscode.Disposable {
     private typeFor(color: string): vscode.TextEditorDecorationType {
         let type = this._types.get(color);
         if (!type) {
-            type = vscode.window.createTextEditorDecorationType({ color });
+            // ClosedClosed: text typed at the edge of a name does not inherit its color.
+            type = vscode.window.createTextEditorDecorationType({
+                color, rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+            });
             this._types.set(color, type);
         }
         return type;
@@ -68,7 +75,11 @@ export class Colorizer extends vscode.Disposable {
 
     private color(editor: vscode.TextEditor) {
         const document = editor.document;
-        if (document.languageId !== languageid) return;
+        if (document.languageId !== languageid) {
+            // Clear colors left from when this editor was PlantUML (language mode changed).
+            this._types.forEach(type => editor.setDecorations(type, []));
+            return;
+        }
         const conf = vscode.workspace.getConfiguration('plantuml', document.uri);
         const byColor = new Map<string, vscode.Range[]>();
         if (conf.get<boolean>('coloration.enabled', true)) {

@@ -78,7 +78,8 @@ export function colorRanges(file: string, text: string, source: FileSource, rule
             while ((m = WORD_REG.exec(lines[i]))) {
                 const name = m[0];
                 let color: string | undefined;
-                if (callables.has(name)) color = colorForName(name, rules);
+                const isCall = name.startsWith('$') || /^\s*\(/.test(lines[i].slice(m.index + name.length));
+                if (callables.has(name)) { if (isCall) color = colorForName(name, rules); }
                 else if (name.startsWith('$') && (locals.has(name) || globals.has(name))) color = variableColor;
                 if (color) result.push({ line: i, start: m.index, end: m.index + name.length, color });
             }
