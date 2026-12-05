@@ -4,26 +4,21 @@ Fonctionnalités ajoutées dans les versions RVA du plugin, fork de
 [qjebbs/vscode-plantuml](https://github.com/qjebbs/vscode-plantuml) (base `2.18.1`).
 Format du numéro : `<version officielle>+RVA.<x>`.
 
+## 2.18.1+RVA.3
+
+- Plus aucune règle ni couleur de coloration dans le plugin : tout se configure dans le réglage `plantuml.coloration` du `settings.json` (voir [Configurer la coloration](#configurer-la-coloration)).
+- Sans ce réglage, aucune coloration : les noms gardent les couleurs du thème ; la navigation et le plan du fichier ne changent pas.
+- Les réglages `plantuml.coloration.enabled`, `plantuml.coloration.variableColor`, `plantuml.coloration.defaultColor` et `plantuml.coloration.nameRules` sont **supprimés** et remplacés par le réglage unique `plantuml.coloration`. Pour retrouver la coloration de la RVA.2, recopier l'[exemple complet](#exemple-complet).
+- Fichier d'exemple prêt à copier : [`exemples/coloration.settings.json`](exemples/coloration.settings.json).
+
 ## 2.18.1+RVA.2
 
-- Coloration des noms de procédures et de fonctions selon leur nom, avec des couleurs fixes quel que soit le thème. Seul le nom est coloré, à la déclaration et à chaque appel :
-  - commence par `ihm` : vert `#4FAF6D`
-  - commence par `log` : orange `#E8794A`
-  - commence par `exigence` : bleu `#3E9EC9`
-  - commence par `adu` : jaune `#E0B23C`
-  - contient le mot `Nok` : rouge `#E85A4F`
-  - contient le mot `Ok` : vert `#4FAF6D`
-  - aucune règle : rose `#D16D9E`
+- Coloration des noms de procédures et de fonctions selon leur nom, avec des couleurs fixes quel que soit le thème ; seul le nom est coloré, à la déclaration et à chaque appel. Les règles et couleurs de cette version (`ihm` vert, `log` orange, `exigence` bleu, `adu` jaune, `Nok` rouge, `Ok` vert, rose par défaut) sont depuis la RVA.3 celles de l'[exemple complet](#exemple-complet), et non plus des valeurs intégrées.
 - Règles insensibles à la casse (`ihm`, `IHM`, `Ihm`) ; le début du nom l'emporte sur `Ok`/`Nok` (`$ihmValiderNok` est vert).
 - `Ok`/`Nok` ne sont reconnus que comme mot entier : `$controleOk`, `$controle_OK`, `$verifNOK` oui ; `$token`, `$book`, `$OKAY`, `$NOKIA` non.
-- Coloration des variables globales, locales et des paramètres en violet `#B267E6`, y compris dans les chaînes (`"$msg"`).
+- Coloration des variables globales, locales et des paramètres, y compris dans les chaînes (`"$msg"`).
 - Seuls les noms définis dans le fichier ou dans ses `!include` sont colorés ; un nom de procédure déclaré sans `$` n'est coloré que suivi de `(`.
 - Mise à jour pendant la frappe, sans enregistrer.
-- Nouveaux réglages :
-  - `plantuml.coloration.enabled` : active ou désactive la coloration (défaut `true`)
-  - `plantuml.coloration.variableColor` : couleur des variables (défaut `#B267E6`)
-  - `plantuml.coloration.defaultColor` : couleur des procédures et fonctions sans règle (défaut `#D16D9E`, vide = aucune)
-  - `plantuml.coloration.nameRules` : liste ordonnée de règles `{ "startsWith" | "contains", "color" }`, la première qui correspond s'applique
 
 ## 2.18.1+RVA.1
 
@@ -33,3 +28,98 @@ Format du numéro : `<version officielle>+RVA.<x>`.
 - Les modifications non enregistrées (fichier courant et fichiers inclus ouverts) sont prises en compte immédiatement.
 - Plan du fichier (Outline) enrichi : procédures, fonctions et variables globales, avec variables locales et paramètres sous leur procédure ; les blocs `@startuml` restent affichés.
 - Les inclusions de la bibliothèque standard (`<C4/...>`) et par URL sont ignorées.
+
+---
+
+# Configurer la coloration
+
+## Où placer le réglage
+
+Le réglage `plantuml.coloration` s'écrit dans un fichier `settings.json` de VS Code :
+
+- **Pour tous vos projets** : Paramètres utilisateur. Palette de commandes (`Ctrl+Maj+P`) → *Préférences : Ouvrir les paramètres utilisateur (JSON)*.
+- **Pour un seul projet** : le fichier `.vscode/settings.json` à la racine du dossier ouvert (à créer s'il n'existe pas). Il peut être versionné avec le projet pour partager les règles.
+
+Si les deux existent, **le réglage du projet remplace entièrement celui de l'utilisateur** : l'objet n'est pas fusionné, il faut donc y remettre toutes les règles voulues.
+
+Le changement est appliqué immédiatement, sans recharger VS Code.
+
+## Format
+
+```json
+{
+  "plantuml.coloration": {
+    "enabled": true,
+    "variables": "#B267E6",
+    "default": "#D16D9E",
+    "rules": [
+      { "startsWith": "ihm", "color": "#4FAF6D" },
+      { "contains": "Nok", "color": "#E85A4F" }
+    ]
+  }
+}
+```
+
+| Champ | Valeur | Rôle | Si absent |
+|---|---|---|---|
+| `rules` | liste de règles | couleur des noms de procédures et fonctions, voir ci-dessous | aucune règle |
+| `variables` | couleur `#RRGGBB` | variables globales, locales et paramètres | variables non colorées |
+| `default` | couleur `#RRGGBB` | procédures et fonctions qui ne correspondent à aucune règle | non colorées |
+| `enabled` | `true` / `false` | `false` coupe la coloration sans effacer la configuration | `true` |
+
+Tous les champs sont facultatifs. Exemples : seulement `variables` pour ne colorer que les variables ; seulement `default` pour colorer toutes les procédures et fonctions de la même couleur.
+
+## Règles acceptées
+
+Chaque règle est un objet avec une couleur et au moins une condition :
+
+| Champ | Signification |
+|---|---|
+| `startsWith` | le nom commence par ce texte |
+| `contains` | le nom contient ce texte **comme mot entier** |
+| `color` | couleur appliquée, obligatoire, au format `#RRGGBB` (6 chiffres hexadécimaux) |
+
+- Le nom est comparé **sans le `$`** et **sans tenir compte de la casse** : `startsWith: "ihm"` reconnaît `$ihmAfficher`, `$IHMAfficher`, `$Ihm_afficher`.
+- **Mot entier** pour `contains` : le texte doit être au début ou à la fin du nom, séparé par `_`, ou former un mot du nom en « camelCase » (commencer par une majuscule après une minuscule ou un chiffre, et être suivi d'une majuscule qui commence un nouveau mot, d'un chiffre, d'un `_` ou de la fin).
+
+  | Nom | `contains: "Ok"` |
+  |---|---|
+  | `$controleOk`, `$controle_OK`, `$OK_final`, `$OkStatus`, `$checkOKValue` | oui |
+  | `$token`, `$book`, `$okay`, `$OKAY`, `$controleNok` | non |
+
+- Une règle avec `startsWith` **et** `contains` ne s'applique que si les deux correspondent.
+- **L'ordre compte** : la première règle qui correspond donne la couleur. Placez les préfixes avant `Nok`/`Ok` pour que le début du nom l'emporte.
+- Seuls les noms réellement définis (dans le fichier ou ses `!include`) sont colorés ; un nom déclaré sans `$` n'est coloré que suivi de `(`.
+
+## Erreurs courantes
+
+Une entrée invalide est ignorée sans message ; VS Code la souligne dans le `settings.json`.
+
+- Couleur sans `#` ou mal écrite (`"4FAF6D"`, `"vert"`, `"#4FAF6"`) : la règle ou la couleur est ignorée.
+- Règle sans `startsWith` ni `contains` : ignorée.
+- Virgule après le dernier élément d'une liste ou d'un objet : JSON invalide, VS Code le signale.
+- Anciens réglages `plantuml.coloration.nameRules`, `.variableColor`, `.defaultColor`, `.enabled` (RVA.2) : plus lus, à remplacer par le format ci-dessus.
+- Réglage de projet présent mais incomplet : il remplace celui de l'utilisateur, les règles manquantes ne s'appliquent pas.
+
+## Exemple complet
+
+Configuration de la RVA.2, à coller dans le `settings.json` (même contenu que [`exemples/coloration.settings.json`](exemples/coloration.settings.json)) :
+
+```json
+{
+  "plantuml.coloration": {
+    "variables": "#B267E6",
+    "default": "#D16D9E",
+    "rules": [
+      { "startsWith": "ihm", "color": "#4FAF6D" },
+      { "startsWith": "log", "color": "#E8794A" },
+      { "startsWith": "exigence", "color": "#3E9EC9" },
+      { "startsWith": "adu", "color": "#E0B23C" },
+      { "contains": "Nok", "color": "#E85A4F" },
+      { "contains": "Ok", "color": "#4FAF6D" }
+    ]
+  }
+}
+```
+
+Si le `settings.json` contient déjà d'autres réglages, n'ajoutez que la partie `"plantuml.coloration": { … }` à l'intérieur des accolades existantes, séparée des autres réglages par une virgule.
