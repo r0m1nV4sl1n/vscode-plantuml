@@ -7,6 +7,7 @@ Format du numéro : `<version officielle>+RVA.<x>`.
 ## 2.18.1+RVA.4
 
 - Ctrl+clic (ou F12) sur le chemin d'un `!include`, `!include_once`, `!include_many` ou `!includesub` : ouvre le fichier inclus dans un nouvel onglet ; le fichier courant reste ouvert.
+  Comme pour tout « aller à la définition » de VS Code, l'onglet ouvert peut être un onglet d'aperçu (nom en italique), remplacé par le prochain fichier ouvert d'un simple clic : double-cliquez sur son onglet pour le garder, ou désactivez `workbench.editor.enablePreview` pour ne plus avoir d'onglets d'aperçu.
 - `!includesub fichier!BLOC` : ouvre le fichier sur la ligne `!startsub BLOC` (début du fichier si le bloc n'existe pas).
 - Le fichier est cherché comme pour la navigation : dossier du fichier courant, `plantuml.includepaths`, `plantuml.diagramsRoot`.
 - Fichier introuvable, bibliothèque standard (`<C4/...>`) ou URL : aucune action.

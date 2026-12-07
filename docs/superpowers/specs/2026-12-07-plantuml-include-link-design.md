@@ -13,10 +13,12 @@ dans un onglet normal ; le fichier courant reste ouvert. Validé par l'utilisate
 - Résolution : celle de la navigation (`createFileSource().resolve` : dossier du fichier,
   `includepaths`, `diagramsRoot`) ; lignes commentées ignorées.
 - Introuvable, `<stdlib>`, URL : aucune action *(proposition du concepteur, validée)*.
-- Construction : extension du `DefinitionProvider` existant (onglet normal, comportement par
-  défaut de « aller à la définition ») ; fonction pure `includeAt` testée.
+- Construction : extension du `DefinitionProvider` existant (comportement de « aller à la
+  définition » : nouvel onglet, le fichier courant est conservé ; corrigé après relecture : cet
+  onglet est probablement un onglet d'aperçu avec `workbench.editor.enablePreview` actif, à
+  confirmer par l'utilisateur) ; fonction pure `includeAt` testée.
 - `readme_rva.md` : entrée RVA.4.
 
 ## Approches
 - **DefinitionProvider (retenue)** : réutilise le Ctrl+clic existant, onglet normal.
-- DocumentLinkProvider : soulignement permanent, ouverture souvent en onglet d'aperçu. Écartée.
+- DocumentLinkProvider : soulignement permanent de tous les chemins. Écartée.
