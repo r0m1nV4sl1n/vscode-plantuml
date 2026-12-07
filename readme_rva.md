@@ -4,6 +4,13 @@ Fonctionnalités ajoutées dans les versions RVA du plugin, fork de
 [qjebbs/vscode-plantuml](https://github.com/qjebbs/vscode-plantuml) (base `2.18.1`).
 Format du numéro : `<version officielle>+RVA.<x>`.
 
+## 2.18.1+RVA.4
+
+- Ctrl+clic (ou F12) sur le chemin d'un `!include`, `!include_once`, `!include_many` ou `!includesub` : ouvre le fichier inclus dans un nouvel onglet ; le fichier courant reste ouvert.
+- `!includesub fichier!BLOC` : ouvre le fichier sur la ligne `!startsub BLOC` (début du fichier si le bloc n'existe pas).
+- Le fichier est cherché comme pour la navigation : dossier du fichier courant, `plantuml.includepaths`, `plantuml.diagramsRoot`.
+- Fichier introuvable, bibliothèque standard (`<C4/...>`) ou URL : aucune action.
+
 ## 2.18.1+RVA.3
 
 - Plus aucune règle ni couleur de coloration dans le plugin : tout se configure dans le réglage `plantuml.coloration` du `settings.json` (voir [Configurer la coloration](#configurer-la-coloration)).

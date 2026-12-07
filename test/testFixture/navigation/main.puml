@@ -1,5 +1,6 @@
 @startuml
 !include lib/a.puml
+!includesub lib/sub.puml!PART
 
 Alice -> Bob : $titre()
 $toto()
