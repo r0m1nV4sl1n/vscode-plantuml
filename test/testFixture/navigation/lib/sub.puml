@@ -1,0 +1,6 @@
+' Sub blocks for !includesub
+!$avant = 1
+!startsub PART
+!procedure $dansPart()
+!endprocedure
+!endsub

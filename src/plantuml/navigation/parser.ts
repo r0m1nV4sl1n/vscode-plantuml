@@ -33,6 +33,7 @@ const LOCAL_REG = new RegExp(`^(\\s*!local\\s+)(${VAR})`, 'i');
 const ASSIGN_REG = new RegExp(`^(\\s*!)(${VAR})\\s*\\??=`);
 const PARAM_REG = new RegExp(`^\\s*(${VAR})`);
 const INCLUDE_REG = /^\s*!(include_many|include_once|includesub|include)\s+(.+?)\s*$/i;
+const INCLUDE_AT_REG = /^(\s*!(include_many|include_once|includesub|include)\s+)(.+?)\s*$/i;
 const DIAGRAM_START_REG = /^\s*@start\w+/i;
 const DIAGRAM_END_REG = /^\s*@end\w+/i;
 const STARTSUB_REG = /^\s*!startsub\s+(\w+)/i;
@@ -80,12 +81,9 @@ export function parse(text: string): ParsedFile {
         }
         if ((m = INCLUDE_REG.exec(text))) {
             const kind = m[1].toLowerCase() as IncludeKind;
-            let target = m[2];
-            const bang = target.lastIndexOf('!');
-            const suffix = bang > 0 ? target.slice(bang + 1) : undefined;
-            if (suffix !== undefined && /^\w+$/.test(suffix)) target = target.slice(0, bang).trim();
+            const { target, sub } = splitIncludeTarget(kind, m[2]);
             const ref: IncludeRef = { kind, target, line: i };
-            if (kind === 'includesub' && suffix) ref.sub = suffix;
+            if (sub) ref.sub = sub;
             result.includes.push(ref);
             continue;
         }
@@ -128,6 +126,28 @@ export function parse(text: string): ParsedFile {
         }
     }
     return result;
+}
+
+// Splits `file!SUB` (or `file!N` index for other kinds): `sub` only for includesub.
+function splitIncludeTarget(kind: IncludeKind, raw: string): { target: string; sub?: string } {
+    const bang = raw.lastIndexOf('!');
+    const suffix = bang > 0 ? raw.slice(bang + 1) : undefined;
+    if (suffix === undefined || !/^\w+$/.test(suffix)) return { target: raw };
+    const target = raw.slice(0, bang).trim();
+    return kind === 'includesub' ? { target, sub: suffix } : { target };
+}
+
+// The include path under `character` on an `!include…` line: kind, target, optional sub and
+// the [start, end] columns of the path as written (with `!SUB`). Undefined elsewhere.
+export function includeAt(lineText: string, character: number):
+    { kind: IncludeKind; target: string; sub?: string; start: number; end: number } | undefined {
+    const m = INCLUDE_AT_REG.exec(lineText);
+    if (!m) return undefined;
+    const start = m[1].length;
+    const end = start + m[3].length;
+    if (character < start || character > end) return undefined;
+    const kind = m[2].toLowerCase() as IncludeKind;
+    return { kind, ...splitIncludeTarget(kind, m[3]), start, end };
 }
 
 // For each line, true when it is code: false for `'` comment lines and for lines

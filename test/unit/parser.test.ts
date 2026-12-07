@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { parse, wordAt } from '../../src/plantuml/navigation/parser';
+import { parse, wordAt, includeAt } from '../../src/plantuml/navigation/parser';
 
 suite('parser', () => {
     test('procedures, functions, params and locals', () => {
@@ -63,5 +63,18 @@ suite('parser', () => {
         const p = parse('!procedure $p($a = %strlen("x"), $b, $c = "x,$y")\n!endprocedure');
         assert.deepStrictEqual(p.definitions[0].children!.map(d => [d.name, d.character]),
             [['$a', 14], ['$b', 33], ['$c', 37]]);
+    });
+
+    test('includeAt: path range and target', () => {
+        assert.deepStrictEqual(includeAt('!include xxxx/yyyy.puml', 12), { kind: 'include', target: 'xxxx/yyyy.puml', start: 9, end: 23 });
+        assert.deepStrictEqual(includeAt('  !include_once a.puml  ', 17), { kind: 'include_once', target: 'a.puml', start: 16, end: 22 });
+        assert.deepStrictEqual(includeAt('!includesub lib.puml!PART', 14), { kind: 'includesub', target: 'lib.puml', sub: 'PART', start: 12, end: 25 });
+        assert.deepStrictEqual(includeAt('!include_many m.puml', 20), { kind: 'include_many', target: 'm.puml', start: 14, end: 20 });
+    });
+
+    test('includeAt: keyword, comment and other lines give nothing', () => {
+        assert.strictEqual(includeAt('!include a.puml', 3), undefined);
+        assert.strictEqual(includeAt("' !include a.puml", 12), undefined);
+        assert.strictEqual(includeAt('$toto()', 1), undefined);
     });
 });
