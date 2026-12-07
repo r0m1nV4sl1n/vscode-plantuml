@@ -4,6 +4,12 @@ Fonctionnalités ajoutées dans les versions RVA du plugin, fork de
 [qjebbs/vscode-plantuml](https://github.com/qjebbs/vscode-plantuml) (base `2.18.1`).
 Format du numéro : `<version officielle>+RVA.<x>`.
 
+## 2.18.1+RVA.5
+
+- Les fichiers inclus sont cherchés comme le fait l'aperçu (rendu local) : la navigation, la coloration et le Ctrl+clic sur un `!include` trouvent les mêmes fichiers que le rendu.
+- Chemins relatifs de `plantuml.includepaths` (ex. `"commun/lib"`) : comptés à partir du dossier du projet ouvert dans VS Code, comme pour l'aperçu. Avant, ils n'étaient pas trouvés.
+- `!include` dans un fichier inclus, à toute profondeur : cherché d'abord dans le dossier du fichier inclus, puis dans le dossier du diagramme ouvert, puis dans `plantuml.includepaths` et `plantuml.diagramsRoot`. Avant, le dossier du diagramme ouvert n'était pas consulté, et les procédures des fichiers atteints ainsi n'étaient ni colorées ni accessibles par Ctrl+clic.
+
 ## 2.18.1+RVA.4
 
 - Ctrl+clic (ou F12) sur le chemin d'un `!include`, `!include_once`, `!include_many` ou `!includesub` : ouvre le fichier inclus dans un nouvel onglet ; le fichier courant reste ouvert.

@@ -1,0 +1,4 @@
+@startuml
+!include lib/a.puml
+$profond()
+@enduml

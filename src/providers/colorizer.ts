@@ -86,7 +86,7 @@ export class Colorizer extends vscode.Disposable {
         const config = readColorationConfig(conf.get<unknown>('coloration'));
         if (config) {
             try {
-                const ranges = colorRanges(document.uri.fsPath, document.getText(), createFileSource(),
+                const ranges = colorRanges(document.uri.fsPath, document.getText(), createFileSource(document.uri.fsPath),
                     config.rules, config.variables, config.default);
                 for (const r of ranges) {
                     if (!byColor.has(r.color)) byColor.set(r.color, []);

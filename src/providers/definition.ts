@@ -30,7 +30,7 @@ export class DefinitionNavigator extends vscode.Disposable implements vscode.Def
         const file = document.uri.fsPath;
         const text = document.getText();
         const parsed = parse(text);
-        const expansion = expand(file, text, position.line, createFileSource());
+        const expansion = expand(file, text, position.line, createFileSource(file));
         return findDefinitions(word.name, file, position.line, parsed, expansion).map(l => {
             const uri = l.file === file ? document.uri : vscode.Uri.file(l.file);
             return new vscode.Location(uri, new vscode.Position(l.def.line, l.def.character));
@@ -40,7 +40,7 @@ export class DefinitionNavigator extends vscode.Disposable implements vscode.Def
     // Ctrl+click on an include path: open the included file (at `!startsub SUB` for includesub).
     private includeLink(document: vscode.TextDocument, line: number,
         include: { target: string; sub?: string; start: number; end: number }): vscode.LocationLink[] {
-        const source = createFileSource();
+        const source = createFileSource(document.uri.fsPath);
         const file = source.resolve(include.target, document.uri.fsPath);
         if (!file) return [];
         let targetLine = 0;

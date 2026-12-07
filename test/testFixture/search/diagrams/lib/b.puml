@@ -1,0 +1,2 @@
+' include trouve via includepaths relatif au workspace
+!include outils/c.puml
