@@ -56,5 +56,9 @@
   "Configuración incorrecta de \"plantuml.java\": {0}",
 	"Proceso de copiar...",
 	"Copiado al portapapeles",
-	"Copiar falló"
+	"Copiar falló",
+	"Collapse",
+	"Expand",
+	"Expand all",
+	"This frame cannot be collapsed"
 ]

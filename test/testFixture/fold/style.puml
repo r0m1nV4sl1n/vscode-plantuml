@@ -1,0 +1,24 @@
+@startuml
+<style>
+group {
+  LineColor #888888
+}
+note {
+  BackgroundColor #FFFFEE
+}
+</style>
+participant A
+participant B
+A -> B : un
+alt <size:13><&check,color:#4FAF6D></size> <color:#4FAF6D>ok [[#lien cible]] suite</color>
+  B -> A : oui
+else <size:13><&x,color:#E85A4F></size> <color:#E85A4F>param1 KO</color>
+  B -> A : non
+end alt
+loop deux fois
+  A -> B : encore
+end loop
+group <size:13><&layers,color:#BEE0F2></size> CMN : Groupe CMN
+  A -> B : dedans
+end group
+@enduml

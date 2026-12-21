@@ -56,5 +56,9 @@
 	"Bad \"plantuml.java\" config: {0}",
 	"Kopierer...",
 	"Kopieret til udklipsholder",
-	"Kopiering mislykkedes"
+	"Kopiering mislykkedes",
+	"Collapse",
+	"Expand",
+	"Expand all",
+	"This frame cannot be collapsed"
 ]

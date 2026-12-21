@@ -1,0 +1,5 @@
+!procedure $echange($n)
+loop $n fois
+A -> C : ping
+end
+!endprocedure

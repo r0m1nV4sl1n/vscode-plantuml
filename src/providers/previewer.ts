@@ -5,12 +5,20 @@ import * as child_process from 'child_process';
 
 import { RenderTask } from '../plantuml/renders/interfaces'
 import { Diagram } from '../plantuml/diagram/diagram';
-import { diagramsOf, currentDiagram } from '../plantuml/diagram/tools';
+import { diagramsOf, currentDiagram, diagramAt } from '../plantuml/diagram/tools';
 import { config } from '../plantuml/config';
 import { localize, extensionPath } from '../plantuml/common';
 import { parseError, calculateExportPath, addFileIndex, showMessagePanel, fileToBase64 } from '../plantuml/tools';
 import { exportToBuffer } from "../plantuml/exporter/exportToBuffer";
 import { UI } from '../ui/ui';
+import { localRender } from '../plantuml/renders/local';
+import { FoldController } from '../plantuml/fold/foldController';
+import { injectAreas } from '../plantuml/fold/foldPages';
+import { Frame } from '../plantuml/fold/frames';
+import { frameKey } from '../plantuml/fold/foldState';
+
+// Identifies the data-fold numbering of a frame list.
+const numbering = (frames: Frame[] | undefined) => frames?.map(frameKey).join('\n');
 
 enum previewStatus {
     default,
@@ -32,6 +40,12 @@ class Previewer extends vscode.Disposable {
     private imageError: string;
     private error: string = "";
     private zoomUpperLimit: boolean = false;
+    // Cadres de séquence réductibles (rendu local seulement).
+    private fold = new FoldController();
+    private foldAreas: string[] = [];
+    private foldTip: string = "";
+    // Numbering of the data-fold ids in the image on screen: a click on it must not hit a newer numbering.
+    private shownFrames: string | undefined;
 
     constructor() {
         super(() => this.dispose());
@@ -49,18 +63,27 @@ class Previewer extends vscode.Disposable {
         this.images = [];
         this.imageError = "";
         this.error = "";
+        this.resetFold();
+    }
+
+    private resetFold() {
+        this.fold.reset();
+        this.foldAreas = [];
+        this.foldTip = "";
+        this.shownFrames = undefined;
     }
 
     updateWebView(): string {
+        let mapIndex = 0;
         let env = {
             localize: localize,
             images: this.images.reduce((p, c) => {
                 if (c.startsWith('data:image/')) {
                     return `${p}<img src="${c}">`
                 } else {
-                    return `${p}${c.replaceAll('<area ', '<area target="_blank"')}`
+                    return `${p}${injectAreas(c.replaceAll('<area ', '<area target="_blank"'), this.foldAreas[mapIndex++] ?? "")}`
                 }
-            }, ""),
+            }, "") + this.foldAreas.slice(mapIndex).map(a => `<map>${a}</map>`).join(""),
             imageError: "",
             error: "",
             status: this.previewPageStatus,
@@ -71,8 +94,11 @@ class Previewer extends vscode.Disposable {
                 showSpinner: this.status === previewStatus.processing,
                 showSnapIndicators: config.previewSnapIndicators,
                 swapMouseButtons: config.previewSwapMouseButtons,
+                hasFolds: this.fold.state.size > 0,
+                tip: this.foldTip,
             }),
         };
+        this.foldTip = "";
         try {
             switch (this.status) {
                 case previewStatus.default:
@@ -101,12 +127,12 @@ class Previewer extends vscode.Disposable {
     setUIStatus(status: string) {
         this.previewPageStatus = status;
     }
-    async update(processingTip: boolean) {
+    async update(processingTip: boolean, fromFold = false) {
         if (this.taskKilling) return;
         await this.killTasks();
         // console.log("updating...");
         // do not await doUpdate, so that preview window could open before update task finish.
-        this.doUpdate(processingTip).catch(e => showMessagePanel(e));
+        this.doUpdate(processingTip, fromFold).catch(e => showMessagePanel(e));
     }
     private killTasks() {
         if (!this.task) return;
@@ -145,11 +171,23 @@ class Previewer extends vscode.Disposable {
             this.images = [];
             this.imageError = "";
             this.previewPageStatus = "";
+            this.resetFold();
         }
         return changed;
     }
-    private async doUpdate(processingTip: boolean) {
+    private async doUpdate(processingTip: boolean, fromFold = false) {
+        // A click in the webview takes the focus: no active editor, so re-read the last previewed diagram.
         let diagram = currentDiagram();
+        if (!diagram && fromFold && this.rendered) {
+            diagram = this.lastPreviewed();
+            if (!diagram) {
+                // Nothing sensible to re-render: undo the click, keep the current preview.
+                if (this.fold.lastToggle) this.fold.state.restore(this.fold.lastToggle);
+                this.fold.lastToggle = undefined;
+                return;
+            }
+            this.rendered = diagram;
+        }
         if (!diagram) {
             this.status = previewStatus.error;
             this.error = localize(3, null);
@@ -157,54 +195,134 @@ class Previewer extends vscode.Disposable {
             this.updateWebView();
             return;
         }
-        let task: RenderTask = exportToBuffer(diagram, "svg");
+        const local = config.render(diagram.parentUri) === "Local";
+        if (!local) this.resetFold();
+        // Snapshot taken by a click on a frame header; undefined when the update comes from typing.
+        const toggle = this.fold.lastToggle;
+        this.fold.lastToggle = undefined;
+
+        // Final text (after the preprocessor), used to know the frames; undefined if it can't be had.
+        const pre: RenderTask = local ? localRender.preprocess(diagram) : undefined;
+        const finalText: Promise<string | undefined> = pre ? pre.promise.then(
+            bufs => {
+                let text = bufs[0] ? bufs[0].toString() : "";
+                return text.trim() ? text : undefined;
+            },
+            () => undefined
+        ) : Promise.resolve(undefined);
+        // With no folded frame, the render is the current one, from the original text, in parallel.
+        const folding = !!pre && this.fold.state.size > 0;
+        let render: RenderTask = folding ? undefined : exportToBuffer(diagram, "svg");
+        let task: RenderTask = {
+            processes: [...(pre ? pre.processes : []), ...(render ? render.processes : [])],
+            promise: undefined,
+        };
         this.task = task;
 
         // console.log(`start pid ${this.task.processes.reduce((p, c) => p + " " + c.pid, "")}!`);
         if (processingTip) this.processing();
-        await task.promise.then(
-            result => {
-                if (task.canceled) return;
-                this.task = null;
-                this.status = previewStatus.default;
 
-                this.error = "";
-                this.imageError = "";
-                this.images = result.reduce((p, buf) => {
-                    let sigPNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-                    let isPNG = buf.slice(0, sigPNG.length).equals(sigPNG);
-                    let isSVG = (buf.slice(0, 256).indexOf('<svg') >= 0);
-
-                    if (isPNG || isSVG) {
-                        let b64 = buf.toString('base64');
-                        if (!b64) return p;
-
-                        // push image
-                        p.push(`data:image/${isPNG ? 'png' : "svg+xml"};base64,${b64}`);
-                    } else {
-                        // push image map
-                        let imageMap = '<map></map>';
-                        if (buf.toString().trim().length > 0)
-                            imageMap = buf.toString()
-
-                        p.push(imageMap);
-                    }
-                    return p;
-                }, <string[]>[]);
-                this.updateWebView();
-            },
-            error => {
-                if (task.canceled) return;
-                this.task = null;
-                this.status = previewStatus.error;
-                let err = parseError(error)[0];
-                this.error = err.error;
-                let b64 = err.out.toString('base64');
-                if (!(b64 || err.error)) return;
-                this.imageError = `data:image/svg+xml;base64,${b64}`
-                this.updateWebView();
+        let text: string | undefined;
+        let visible: Frame[] | undefined;
+        let foldedRender = false;
+        if (folding) {
+            text = await finalText;
+            if (task.canceled) return;
+            let target = diagram;
+            if (text === undefined) {
+                // Preprocessor failed: the original is rendered, so the fold state must not claim otherwise.
+                this.fold.state.clear();
+            } else {
+                this.fold.setFinal(text);
+                let toRender = this.fold.diagramToRender(diagram, text);
+                target = toRender.diagram;
+                visible = toRender.visible;
+                foldedRender = target !== diagram;
             }
-        );
+            render = exportToBuffer(target, "svg");
+            task.processes.push(...render.processes);
+        }
+        task.promise = render.promise;
+
+        let result: Buffer[];
+        try {
+            result = await render.promise;
+        } catch (error) {
+            if (task.canceled) return;
+            this.task = null;
+            if (foldedRender) {
+                if (toggle) {
+                    // The frame just clicked can't be folded: undo the click, keep the previous image.
+                    this.fold.state.restore(toggle);
+                    this.foldTip = localize(61, null);
+                    this.status = previewStatus.default;
+                    this.updateWebView();
+                    return;
+                }
+                // The text changed and the folded render fails: drop every fold, render normally.
+                this.fold.state.clear();
+                return this.doUpdate(false, fromFold);
+            }
+            this.status = previewStatus.error;
+            let err = parseError(error)[0];
+            this.error = err.error;
+            let b64 = err.out.toString('base64');
+            if (!(b64 || err.error)) return;
+            this.imageError = `data:image/svg+xml;base64,${b64}`
+            this.updateWebView();
+            return;
+        }
+        if (task.canceled) return;
+        if (!folding) {
+            text = await finalText;
+            if (task.canceled) return;
+            if (text !== undefined) {
+                this.fold.setFinal(text);
+                visible = this.fold.diagramToRender(diagram, text).visible;
+            }
+        }
+        this.task = null;
+        this.status = previewStatus.default;
+
+        this.error = "";
+        this.imageError = "";
+        let svgPages: string[] = [];
+        this.images = result.reduce((p, buf) => {
+            let sigPNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+            let isPNG = buf.slice(0, sigPNG.length).equals(sigPNG);
+            let isSVG = (buf.slice(0, 256).indexOf('<svg') >= 0);
+
+            if (isPNG || isSVG) {
+                let b64 = buf.toString('base64');
+                if (!b64) return p;
+
+                // push image
+                p.push(`data:image/${isPNG ? 'png' : "svg+xml"};base64,${b64}`);
+                if (isSVG) svgPages.push(buf.toString());
+            } else {
+                // push image map
+                let imageMap = '<map></map>';
+                if (buf.toString().trim().length > 0)
+                    imageMap = buf.toString()
+
+                p.push(imageMap);
+            }
+            return p;
+        }, <string[]>[]);
+        this.foldAreas = visible ? this.fold.pageAreas(svgPages, visible) : [];
+        this.shownFrames = numbering(this.fold.frames);
+        this.updateWebView();
+    }
+    /** The last previewed diagram, re-read from its document (its start may be stale after edits); undefined if not found. */
+    private lastPreviewed(): Diagram | undefined {
+        const r = this.rendered;
+        try {
+            const d = r.start.line < r.document.lineCount ? diagramAt(r.document, r.start) : undefined;
+            if (d && d.isEqual(r)) return d;
+            return diagramsOf(r.document)[r.index];
+        } catch {
+            return undefined;
+        }
     }
     //display processing tip
     processing() {
@@ -244,12 +362,25 @@ class Previewer extends vscode.Disposable {
         this._uiPreview.addEventListener("message", e => {
             if (e.message.action == "openExternalLink") {
                 vscode.env.openExternal(e.message.href);
+            } else if (e.message.action == "toggleFold") {
+                let id = Number(e.message.id);
+                // update() ignores calls while killing tasks: don't change the state without a render.
+                // A click on an image whose numbering is outdated is ignored: the new image is coming.
+                if (this.taskKilling || numbering(this.fold.frames) !== this.shownFrames || !this.fold.foldable(id)) return;
+                this.fold.lastToggle = this.fold.state.snapshot();
+                this.fold.state.toggle(id);
+                this.update(false, true);
+            } else if (e.message.action == "unfoldAll") {
+                if (this.taskKilling) return;
+                this.fold.lastToggle = this.fold.state.snapshot();
+                this.fold.state.clear();
+                this.update(false, true);
             } else {
                 this.setUIStatus(JSON.stringify(e.message));
             }
         });
         this._uiPreview.addEventListener("open", () => this.startWatch());
-        this._uiPreview.addEventListener("close", () => { this.stopWatch(); this.killTasks(); });
+        this._uiPreview.addEventListener("close", () => { this.stopWatch(); this.killTasks(); this.resetFold(); });
     }
     startWatch() {
         let disposable: vscode.Disposable;

@@ -4,6 +4,20 @@ Fonctionnalités ajoutées dans les versions RVA du plugin, fork de
 [qjebbs/vscode-plantuml](https://github.com/qjebbs/vscode-plantuml) (base `2.18.1`).
 Format du numéro : `<version officielle>+RVA.<x>`.
 
+## 2.18.1+RVA.6
+
+- Diagrammes de séquence : un clic sur l'en-tête d'un cadre (`loop`, `alt`, `opt`, `par`, `break`, `critical`, `group`) dans l'aperçu le réduit ; son contenu est remplacé par une note `...` posée sur les lignes de vie concernées, ce qui garde le cadre à sa place (ligne `... contenu masqué ...` si le contenu ne touche aucun participant). Pour un `alt`, seule la première branche est réduite : les `else` restent ouverts et se réduisent chacun par un clic sur leur en-tête. Un nouveau clic sur l'en-tête le déplie. Le pointeur change au survol de l'en-tête et une info-bulle indique « Réduire » ou « Déplier ».
+- Chaque branche `else` d'un `alt` ou d'un `critical` se réduit seule, par un clic sur son libellé (un `else` sans libellé n'a rien à cliquer).
+- Un cadre écrit dans une procédure appelée plusieurs fois se réduit séparément à chaque appel.
+- Bouton « Tout déplier » dans la barre de l'aperçu, affiché dès qu'un cadre est réduit.
+- Les participants restent tous affichés, dans le même ordre ; avec `autonumber`, les messages visibles gardent le numéro qu'ils ont dans le diagramme complet.
+- Le zoom et la page affichée sont conservés après un clic.
+- Cadre non réductible : si le diagramme réduit ne peut pas être dessiné (par exemple un `return`, un `activate` ou un `deactivate` dont l'appel est de l'autre côté du bord du cadre), le cadre reste déplié, l'image précédente est gardée et une bulle « Ce cadre ne peut pas être réduit » s'affiche. Un cadre qui contient un `newpage` n'est jamais réductible : son en-tête n'est pas cliquable.
+- Un `newpage` qui vient d'un fichier inclus ou d'une procédure rend tous les cadres du diagramme non réductibles : aucun en-tête n'est cliquable.
+- Après une modification du texte, chaque cadre réduit le reste s'il est retrouvé de façon certaine ; sinon il redevient déplié. Si le diagramme réduit ne peut plus être dessiné après la modification, tous les cadres sont dépliés.
+- Rendu local seulement (`plantuml.render` à `Local`) : avec un serveur PlantUML, l'aperçu ne change pas. Les autres diagrammes (activité…) n'ont aucune zone cliquable.
+- Les réductions ne concernent que l'aperçu : le fichier n'est jamais modifié et les exports dessinent toujours le diagramme complet. Elles sont oubliées quand on passe à un autre diagramme ou qu'on ferme l'aperçu.
+
 ## 2.18.1+RVA.5
 
 - Les fichiers inclus sont cherchés comme le fait l'aperçu (rendu local) : la navigation, la coloration et le Ctrl+clic sur un `!include` trouvent les mêmes fichiers que le rendu.

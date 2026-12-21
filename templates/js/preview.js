@@ -76,6 +76,7 @@ window.addEventListener("load", () => {
         switcher.moveTo(previewStatus.page);
         addCursorManager(settings);
         addHyperlinkManager(vscode);
+        addFoldManager(vscode, settings);
         addSelectionBox(settings);
         addDrageScroll(settings);
         initializeHelpModal();
@@ -83,6 +84,8 @@ window.addEventListener("load", () => {
         document.getElementById("ctrl-container").remove();
         document.getElementById("image-container").remove();
     }
+
+    if (settings.tip) showTip(settings.tip, 2500);
 
     // see imageMapResizer.js
     imageMapResize('#image-map');

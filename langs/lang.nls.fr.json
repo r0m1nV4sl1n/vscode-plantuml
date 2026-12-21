@@ -56,5 +56,9 @@
 	"Bad \"plantuml.java\" config: {0}",
 	"Copier...",
 	"Copié dans le presse-papier",
-	"Échec de la copie"
+	"Échec de la copie",
+	"Réduire",
+	"Déplier",
+	"Tout déplier",
+	"Ce cadre ne peut pas être réduit"
 ]

@@ -354,3 +354,6 @@ img[src=""] {
     text-decoration: none;
     cursor: pointer;
 }
+area[data-fold] {
+    cursor: pointer;
+}

@@ -67,6 +67,10 @@ export class Diagram {
         }
         return this._pageCount;
     }
+    /** Pour un texte dont les pages se comptent autrement (texte final réduit : `newpage` de code seulement). */
+    public set pageCount(count: number) {
+        this._pageCount = count;
+    }
     public get type(): DiagramType {
         return this._type || (this._type = getType(this));
     }

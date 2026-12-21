@@ -1,0 +1,13 @@
+@startuml
+autonumber 10 5 "<b>[000]"
+!include lib.puml
+A -> B : un
+$echange(3)
+alt ok
+B -> A : y
+else ko
+B -> A : z
+end
+$echange(3)
+A -> B : fin
+@enduml

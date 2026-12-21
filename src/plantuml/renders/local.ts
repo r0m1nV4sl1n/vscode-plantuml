@@ -53,6 +53,73 @@ class LocalRender implements IRender {
     getMapData(diagram: Diagram, savePath: string): RenderTask {
         return this.createTask(diagram, "-pipemap", savePath);
     }
+    /**
+     * Java and jar parameters common to every PlantUML process: user java args, include path,
+     * jar, page index (when given) and charset. Callers append the task specific jar args.
+     */
+    private params(diagram: Diagram, index?: number): string[] {
+        let params = [
+            '-Djava.awt.headless=true',
+            '-jar',
+            config.jar(diagram.parentUri),
+            ...(index === undefined ? [] : ["-pipeimageindex", `${index}`]),
+            '-charset',
+            'utf-8',
+        ];
+
+        let includePath = ''
+        if (diagram.dir && path.isAbsolute(diagram.dir)) {
+            includePath = diagram.dir;
+        }
+
+        let ws = vscode.workspace.getWorkspaceFolder(diagram.parentUri);
+        let folderPaths = config.includepaths(diagram.parentUri);
+        for (let folderPath of folderPaths) {
+            if (!folderPath) continue;
+            if (!path.isAbsolute(folderPath)) {
+                folderPath = path.join(ws.uri.fsPath, folderPath);
+            }
+            includePath = includePath + path.delimiter + folderPath;
+        }
+
+        let diagramsRoot = config.diagramsRoot(diagram.parentUri);
+        if (diagramsRoot) {
+            includePath = includePath + path.delimiter + diagramsRoot.fsPath;
+        }
+
+        params.unshift('-Dplantuml.include.path=' + includePath);
+
+        // Add user java args
+        params.unshift(...config.commandArgs(diagram.parentUri));
+        return params;
+    }
+    /**
+     * Final text of a diagram after the PlantUML preprocessor (includes, procedures, variables):
+     * one process, `-preproc -pipe`, same java and parameters as the render.
+     * @returns RenderTask whose promise resolves to [Buffer] of the final text.
+     */
+    preprocess(diagram: Diagram): RenderTask {
+        if (!config.java) {
+            return <RenderTask>{ processes: [], promise: Promise.reject(localize(5, null)) };
+        }
+        if (!fs.existsSync(config.jar(diagram.parentUri))) {
+            return <RenderTask>{ processes: [], promise: Promise.reject(localize(6, null, extensionPath)) };
+        }
+        let params = this.params(diagram);
+        params.push("-preproc", "-pipe");
+        if (diagram.path) params.push("-filename", path.basename(diagram.path));
+        params.push(...config.jarArgs(diagram.parentUri));
+        let process = child_process.spawn(config.java(diagram.parentUri), params);
+        // A missing java or an early exit must only make the promise fail, never throw.
+        process.on('error', () => { });
+        process.stdin.on('error', () => { });
+        if (diagram.content) {
+            process.stdin.write(diagram.content);
+        }
+        process.stdin.end();
+        let pms = processWrapper(process).then(stdout => [stdout]);
+        return <RenderTask>{ processes: [process], promise: pms };
+    }
     private createTask(diagram: Diagram, taskType: string, savePath: string, format?: string): RenderTask {
         if (!config.java) {
             let pms = Promise.reject(localize(5, null));
@@ -69,40 +136,7 @@ class LocalRender implements IRender {
         //but processes are all started at the begining, and recorded for later process.
         let pms = [...Array(diagram.pageCount).keys()].reduce(
             (pChain, index) => {
-                let params = [
-                    '-Djava.awt.headless=true',
-                    '-jar',
-                    config.jar(diagram.parentUri),
-                    "-pipeimageindex",
-                    `${index}`,
-                    '-charset',
-                    'utf-8',
-                ];
-
-                let includePath = ''
-                if (diagram.dir && path.isAbsolute(diagram.dir)) {
-                    includePath = diagram.dir;
-                }
-
-                let ws = vscode.workspace.getWorkspaceFolder(diagram.parentUri);
-                let folderPaths = config.includepaths(diagram.parentUri);
-                for (let folderPath of folderPaths) {
-                    if (!folderPath) continue;
-                    if (!path.isAbsolute(folderPath)) {
-                        folderPath = path.join(ws.uri.fsPath, folderPath);
-                    }
-                    includePath = includePath + path.delimiter + folderPath;
-                }
-
-                let diagramsRoot = config.diagramsRoot(diagram.parentUri);
-                if (diagramsRoot) {
-                    includePath = includePath + path.delimiter + diagramsRoot.fsPath;
-                }
-
-                params.unshift('-Dplantuml.include.path=' + includePath);
-
-                // Add user java args
-                params.unshift(...config.commandArgs(diagram.parentUri));
+                let params = this.params(diagram, index);
                 // Jar args
                 params.push(taskType);
                 if (format) params.push("-t" + format);

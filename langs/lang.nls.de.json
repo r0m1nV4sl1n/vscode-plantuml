@@ -56,5 +56,9 @@
 	"Bad \"plantuml.java\" config: {0}",
 	"Kopieren...",
 	"In die Zwischenablage kopiert",
-	"Kopieren fehlgeschlagen"
+	"Kopieren fehlgeschlagen",
+	"Collapse",
+	"Expand",
+	"Expand all",
+	"This frame cannot be collapsed"
 ]

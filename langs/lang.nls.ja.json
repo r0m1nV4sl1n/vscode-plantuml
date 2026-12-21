@@ -56,5 +56,9 @@
 	"Bad \"plantuml.java\" config: {0}",
 	"コピー中...",
 	"クリップボードにコピー",
-	"コピーに失敗しました"
+	"コピーに失敗しました",
+	"Collapse",
+	"Expand",
+	"Expand all",
+	"This frame cannot be collapsed"
 ]

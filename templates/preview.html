@@ -4,6 +4,7 @@
     <link rel="stylesheet" href="css/preview.css">
     <script src="js/dragscroll.js"></script>
     <script src="js/hyperlink.js"></script>
+    <script src="js/fold.js"></script>
     <script src="js/switcher.js"></script>
     <script src="js/zoom.js"></script>
     <script src="js/imageMapResizer.js"></script>
@@ -64,6 +65,9 @@
                 data-label-ok="${localize(56, null)}"
                 data-label-fail="${localize(57, null)}">
                 <i class="material-icons">content_copy</i>
+            </button>
+            <button class="btn" id="btnUnfoldAll" title="${localize(60, null)}" style="display: none;">
+                <i class="material-icons">unfold_more</i>
             </button>
             <button class="btn" id="btnHelp">
                 <i class="material-icons">help</i>
